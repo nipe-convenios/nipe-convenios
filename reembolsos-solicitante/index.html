@@ -554,12 +554,14 @@ const PROJETOS = [
     nome: 'CEPIL — Centro Paulista de Inovação em Iluminação Pública',
     processo: '2024/01110-9',
     outorgado: 'Prof. Dr. Gilberto de Martino Jannuzzi',
+    sigla: 'CEPIL',
   },
   {
     id: 'cpplei',
     nome: 'CPPLEI — Centro Paulista de Planejamento Energético Integrado',
     processo: '2026/05010-4',
     outorgado: 'Prof. Dr. Marcelo Pereira da Cunha',
+    sigla: 'CPPLEI',
   },
   // Para adicionar um novo projeto, copie o bloco acima e preencha os dados:
   // {
@@ -897,7 +899,7 @@ function tableLayout() {
 function row1(content, bold=false) {
   return [{
     table:{ widths:['*'], body:[[
-      {text: content, bold, fontSize:9}
+      {text: content, bold, fontSize:10}
     ]]},
     layout: tableLayout(), margin:[0,0,0,0]
   }];
@@ -906,8 +908,8 @@ function row1(content, bold=false) {
 function row2(left, right, boldLeft=false, boldRight=false) {
   return [{
     table:{ widths:['50%','50%'], body:[[
-      {text:left, bold:boldLeft, fontSize:9},
-      {text:right, bold:boldRight, fontSize:9}
+      {text:left, bold:boldLeft, fontSize:10},
+      {text:right, bold:boldRight, fontSize:10}
     ]]},
     layout: tableLayout(), margin:[0,0,0,0]
   }];
@@ -918,60 +920,61 @@ function blankLine() { return {text:'', margin:[0,4,0,4]}; }
 function buildModelo1PDF(d) {
   return [
     {text:'MODELO 1 - RECIBO DE REEMBOLSO', bold:true, alignment:'center', fontSize:11, margin:[0,0,0,4]},
-    {text:'Recibo de reembolso de recursos a pesquisadores visitantes e a terceiros.', alignment:'center', fontSize:9, margin:[0,0,0,10]},
+    {text:'Recibo de reembolso de recursos a pesquisadores visitantes e a terceiros.', alignment:'center', fontSize:10, margin:[0,0,0,10]},
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Processo nº: ',bold:true},d.processo], fontSize:9}],
-      [{text:[{text:'Outorgado(a): ',bold:true},d.outorgado], fontSize:9}],
-      [{text:[{text:'Interveniente (se houver): ',bold:true},'FUNCAMP'], fontSize:9}],
+      [{text:[{text:'Processo nº: ',bold:true},d.processo], fontSize:10}],
+      [{text:[{text:'Outorgado(a): ',bold:true},d.outorgado], fontSize:10}],
+      [{text:[{text:'Interveniente (se houver): ',bold:true},'FUNCAMP'], fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Recibo: R$ ',bold:true},d.valor], fontSize:9}],
-      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExt}), referente ao reembolso de ${d.de}, com a finalidade de ${d.justificativa}.`, fontSize:9}],
-      [{text:[{text:'Nome do Visitante ou Terceiro: ',bold:false},d.nome], fontSize:9}],
+      [{text:[{text:'Recibo: R$ ',bold:true},d.valor], fontSize:10}],
+      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExt}), referente ao reembolso de ${d.de}.`, fontSize:10}],
+      [{text:[{text:'Justificativa: ',bold:true},{text:d.justificativa, italics:true}], fontSize:10}],
+      [{text:[{text:'Nome do Visitante ou Terceiro: ',bold:false},d.nome], fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     {table:{widths:['50%','50%'],body:[
-      [{text:`Nº documento de Identidade: ${d.rg}`,fontSize:9},{text:`Nº do CPF: ${d.cpf}`,fontSize:9}],
+      [{text:`Nº documento de Identidade: ${d.rg}`,fontSize:10},{text:`Nº do CPF: ${d.cpf}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['*'],body:[
-      [{text:`Endereço (Logradouro e número): ${d.endereco}`,fontSize:9}],
+      [{text:`Endereço (Logradouro e número): ${d.endereco}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:`Complemento: ${d.complemento}`,fontSize:9},{text:`Bairro: ${d.bairro}`,fontSize:9}],
-      [{text:`Cidade: ${d.cidade}`,fontSize:9},{text:`Estado: ${d.estado}`,fontSize:9}],
+      [{text:`Complemento: ${d.complemento}`,fontSize:10},{text:`Bairro: ${d.bairro}`,fontSize:10}],
+      [{text:`Cidade: ${d.cidade}`,fontSize:10},{text:`Estado: ${d.estado}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:[{text:'DADOS PARA REEMBOLSO:',bold:true}], fontSize:9, margin:[0,0,0,2]},
+    {text:[{text:'DADOS PARA REEMBOLSO:',bold:true}], fontSize:10, margin:[0,0,0,2]},
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Banco: ',bold:true},d.banco],fontSize:9}],
+      [{text:[{text:'Banco: ',bold:true},d.banco],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:[{text:'Agência: ',bold:true},d.agencia],fontSize:9},{text:[{text:'Conta Corrente: ',bold:true},d.conta],fontSize:9}],
+      [{text:[{text:'Agência: ',bold:true},d.agencia],fontSize:10},{text:[{text:'Conta Corrente: ',bold:true},d.conta],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
     {table:{widths:['50%','50%'],body:[
-      [{text:[{text:'Local e Data: ',bold:true}],fontSize:9},{text:[{text:'Local e Data: ',bold:true}],fontSize:9}],
-      [{text:'Assinatura do Visitante/Terceiro',fontSize:9,margin:[0,30,0,0]},{text:'Assinatura do Outorgado',fontSize:9,margin:[0,30,0,0]}],
+      [{text:[{text:'Local e Data: ',bold:true}],fontSize:10},{text:[{text:'Local e Data: ',bold:true}],fontSize:10}],
+      [{text:'Assinatura do Visitante/Terceiro',fontSize:10,margin:[0,30,0,0]},{text:'Assinatura do Outorgado',fontSize:10,margin:[0,30,0,0]}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:'FAPESP, dezembro de 2026.', fontSize:9},
+    {text:'FAPESP, dezembro de 2026.', fontSize:10},
   ];
 }
 
 function buildModelo4PDF(d) {
   const tripRows = [d.t1, d.t2].filter(t=>t.sd||t.cd).map(t => [
-    {text:t.sd,fontSize:9},{text:t.sh,fontSize:9},{text:t.sl,fontSize:9},
-    {text:t.cd,fontSize:9},{text:t.ch,fontSize:9},{text:t.cl,fontSize:9},
+    {text:t.sd,fontSize:10},{text:t.sh,fontSize:10},{text:t.sl,fontSize:10},
+    {text:t.cd,fontSize:10},{text:t.ch,fontSize:10},{text:t.cl,fontSize:10},
   ]);
-  while(tripRows.length<3) tripRows.push([{text:'',colSpan:6,fontSize:9},...Array(5).fill({text:'',fontSize:9})]);
+  while(tripRows.length<3) tripRows.push([{text:'',colSpan:6,fontSize:10},...Array(5).fill({text:'',fontSize:10})]);
 
   const obs = 'Observações: 1. Na ausência de passagem que comprove a realização da viagem no período e roteiro indicado acima, apresentar comprovante de afastamento da Instituição, declaração da instituição visitada, certificado de participação em reunião científica, ou outro documento, em que conste o período e o local do evento/visita. 2. Anexar o comprovante da taxa de câmbio utilizada na conversão da despesa em moeda estrangeira.';
 
@@ -981,70 +984,74 @@ function buildModelo4PDF(d) {
     {text:'MODELO 4 - RECIBO DE DIÁRIAS/MANUTENÇÃO PARA PESQUISADORES VISITANTES E TERCEIROS', bold:true, alignment:'center', fontSize:10, margin:[0,0,0,4]},
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Processo nº: ',bold:true},d.processo],fontSize:9}],
-      [{text:[{text:'Outorgado: ',bold:true},d.outorgado],fontSize:9}],
-      [{text:[{text:'Interveniente (se houver): ',bold:true},'FUNCAMP'],fontSize:9}],
+      [{text:[{text:'Processo nº: ',bold:true},d.processo],fontSize:10}],
+      [{text:[{text:'Outorgado: ',bold:true},d.outorgado],fontSize:10}],
+      [{text:[{text:'Interveniente (se houver): ',bold:true},'FUNCAMP'],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Recibo: R$ ',bold:true},d.valor],fontSize:9}],
-      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExt}), referente à utilização de diárias entre o período de ${d.inicio} a ${d.fim}, para o desenvolvimento de atividades de pesquisa conforme roteiro indicado abaixo. Justificativa: ${d.justificativa}`,fontSize:9}],
-      [{text:[{text:'Nome do Visitante ou Terceiro: ',bold:false},d.nome],fontSize:9}],
+      [{text:[{text:'Recibo: R$ ',bold:true},d.valor],fontSize:10}],
+      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExt}), referente à utilização de diárias entre o período de ${d.inicio} a ${d.fim}, para o desenvolvimento de atividades de pesquisa conforme roteiro indicado abaixo.`,fontSize:10}],
+      [{text:[{text:'Justificativa: ',bold:true},{text:d.justificativa, italics:true}], fontSize:10}],
+      [{text:[{text:'Nome do Visitante ou Terceiro: ',bold:false},d.nome],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:`Nº documento de Identidade: ${d.rg}`,fontSize:9},{text:`Nº do CPF: ${d.cpf}`,fontSize:9}],
+      [{text:`Nº documento de Identidade: ${d.rg}`,fontSize:10},{text:`Nº do CPF: ${d.cpf}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['*'],body:[
-      [{text:`Endereço (Logradouro e nº): ${d.endereco}`,fontSize:9}],
+      [{text:`Endereço (Logradouro e nº): ${d.endereco}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:`Complemento: ${d.complemento}`,fontSize:9},{text:`Bairro: ${d.bairro}`,fontSize:9}],
-      [{text:`Cidade: ${d.cidade}`,fontSize:9},{text:`Estado: ${d.estado}`,fontSize:9}],
-      [{text:`Favorecido é residente fiscal em qual país? ${d.residente}`,fontSize:9,colSpan:2},{}],
+      [{text:`Complemento: ${d.complemento}`,fontSize:10},{text:`Bairro: ${d.bairro}`,fontSize:10}],
+      [{text:`Cidade: ${d.cidade}`,fontSize:10},{text:`Estado: ${d.estado}`,fontSize:10}],
+      [{text:`Favorecido é residente fiscal em qual país? ${d.residente}`,fontSize:10,colSpan:2},{}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:[{text:'ROTEIRO DE VIAGEM PARA COMPROVAÇÃO DE DIÁRIAS:',bold:true}],fontSize:9,margin:[0,0,0,2]},
+    {text:[{text:'ROTEIRO DE VIAGEM PARA COMPROVAÇÃO DE DIÁRIAS:',bold:true}],fontSize:10,margin:[0,0,0,2]},
 
     {table:{
       widths:['16.6%','16.6%','16.6%','16.6%','16.6%','16.8%'],
       body:[
-        [{text:'SAÍDA:',bold:true,colSpan:3,fontSize:9},{},...Array(1).fill({}),
-         {text:'CHEGADA:',bold:true,colSpan:3,fontSize:9},...Array(2).fill({})],
-        [{text:'Data',bold:true,fontSize:9},{text:'Hora',bold:true,fontSize:9},{text:'Localidade',bold:true,fontSize:9},
-         {text:'Data',bold:true,fontSize:9},{text:'Hora',bold:true,fontSize:9},{text:'Localidade',bold:true,fontSize:9}],
+        [{text:'SAÍDA:',bold:true,colSpan:3,fontSize:10},{},...Array(1).fill({}),
+         {text:'CHEGADA:',bold:true,colSpan:3,fontSize:10},...Array(2).fill({})],
+        [{text:'Data',bold:true,fontSize:10},{text:'Hora',bold:true,fontSize:10},{text:'Localidade',bold:true,fontSize:10},
+         {text:'Data',bold:true,fontSize:10},{text:'Hora',bold:true,fontSize:10},{text:'Localidade',bold:true,fontSize:10}],
         ...tripRows.map(r=>r.length===1? [{...r[0],colSpan:6},...Array(5).fill({})] : r),
       ]
     },layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
     {table:{widths:['*'],body:[
-      [{text:`Nº de diárias utilizadas / valor unitário: ${d.qtd} × R$ ${d.unitario} = R$ ${d.valor}`,fontSize:9}],
-      [{text:`Período de manutenção utilizado / valor por mês: `,fontSize:9}],
-      ...(cambioLinha ? [[{text:cambioLinha,fontSize:9}]] : []),
+      [{text: d.totalUSD
+          ? `Nº de diárias utilizadas / valor unitário: ${d.qtd} × US$ ${d.unitario}`
+          : `Nº de diárias utilizadas / valor unitário: ${d.qtd} × R$ ${d.unitario} = R$ ${d.valor}`,
+        fontSize:10}],
+      [{text:`Período de manutenção utilizado / valor por mês: `,fontSize:10}],
+      ...(cambioLinha ? [[{text:cambioLinha,fontSize:10}]] : []),
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:[{text:'DADOS PARA REEMBOLSO:',bold:true}],fontSize:9,margin:[0,0,0,2]},
+    {text:[{text:'DADOS PARA REEMBOLSO:',bold:true}],fontSize:10,margin:[0,0,0,2]},
     {table:{widths:['*'],body:[
-      [{text:[{text:'Banco: ',bold:true},d.banco],fontSize:9}],
+      [{text:[{text:'Banco: ',bold:true},d.banco],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:[{text:'Agência: ',bold:true},d.agencia],fontSize:9},{text:[{text:'Conta Corrente: ',bold:true},d.conta],fontSize:9}],
+      [{text:[{text:'Agência: ',bold:true},d.agencia],fontSize:10},{text:[{text:'Conta Corrente: ',bold:true},d.conta],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:obs,fontSize:8.5,margin:[0,0,0,8]},
+    {text:obs,fontSize:9.5,margin:[0,0,0,8]},
 
     {table:{widths:['50%','50%'],body:[
-      [{text:[{text:'Local e Data: ',bold:true}],fontSize:9},{text:[{text:'Local e Data: ',bold:true}],fontSize:9}],
-      [{text:'Assinatura do Visitante/Terceiro',fontSize:9,margin:[0,30,0,0]},{text:'Assinatura do Outorgado',fontSize:9,margin:[0,30,0,0]}],
+      [{text:[{text:'Local e Data: ',bold:true}],fontSize:10},{text:[{text:'Local e Data: ',bold:true}],fontSize:10}],
+      [{text:'Assinatura do Visitante/Terceiro',fontSize:10,margin:[0,30,0,0]},{text:'Assinatura do Outorgado',fontSize:10,margin:[0,30,0,0]}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:'FAPESP, dezembro de 2026.',fontSize:9},
+    {text:'FAPESP, dezembro de 2026.',fontSize:10},
   ];
 }
 
@@ -1053,75 +1060,76 @@ function buildModelo5PDF(d) {
   function tripSection(num, traj, datas, qtd) {
     return [
       {table:{widths:['*'],body:[
-        [{text:[{text:`Viagem ${num} - Trajeto realizado: `,bold:true},traj||''],fontSize:9,fillColor:YELLOW_FILL}],
+        [{text:[{text:`Viagem ${num} - Trajeto realizado: `,bold:true},traj||''],fontSize:10,fillColor:YELLOW_FILL}],
       ]},layout:tableLayout(),margin:[0,0,0,0]},
       {table:{widths:['50%','50%'],body:[
-        [{text:`Quantidade de viagens: ${qtd||''}`,fontSize:9,fillColor:YELLOW_FILL},
-         {text:`Datas: ${datas||''}`,fontSize:9,fillColor:YELLOW_FILL}],
+        [{text:`Quantidade de viagens: ${qtd||''}`,fontSize:10,fillColor:YELLOW_FILL},
+         {text:`Datas: ${datas||''}`,fontSize:10,fillColor:YELLOW_FILL}],
       ]},layout:tableLayout(),margin:[0,0,0,0]},
       {table:{widths:['35%','25%','20%','20%'],body:[
-        [{text:'Meio de Transporte',bold:true,fontSize:9},{text:'Valor da Tarifa (R$)',bold:true,fontSize:9},{text:'Quantidade',bold:true,fontSize:9},{text:'Total (R$)',bold:true,fontSize:9}],
-        [{text:'',fontSize:9,fillColor:YELLOW_FILL,margin:[0,8,0,8]},{text:'',fontSize:9,fillColor:YELLOW_FILL},{text:'',fontSize:9,fillColor:YELLOW_FILL},{text:'',fontSize:9,fillColor:YELLOW_FILL}],
-        [{text:'',fontSize:9,fillColor:YELLOW_FILL,margin:[0,8,0,8]},{text:'',fontSize:9,fillColor:YELLOW_FILL},{text:'',fontSize:9,fillColor:YELLOW_FILL},{text:'',fontSize:9,fillColor:YELLOW_FILL}],
-        [{text:'',fontSize:9,fillColor:YELLOW_FILL,margin:[0,8,0,8]},{text:'',fontSize:9,fillColor:YELLOW_FILL},{text:'',fontSize:9,fillColor:YELLOW_FILL},{text:'',fontSize:9,fillColor:YELLOW_FILL}],
+        [{text:'Meio de Transporte',bold:true,fontSize:10},{text:'Valor da Tarifa (R$)',bold:true,fontSize:10},{text:'Quantidade',bold:true,fontSize:10},{text:'Total (R$)',bold:true,fontSize:10}],
+        [{text:'',fontSize:10,fillColor:YELLOW_FILL,margin:[0,8,0,8]},{text:'',fontSize:10,fillColor:YELLOW_FILL},{text:'',fontSize:10,fillColor:YELLOW_FILL},{text:'',fontSize:10,fillColor:YELLOW_FILL}],
+        [{text:'',fontSize:10,fillColor:YELLOW_FILL,margin:[0,8,0,8]},{text:'',fontSize:10,fillColor:YELLOW_FILL},{text:'',fontSize:10,fillColor:YELLOW_FILL},{text:'',fontSize:10,fillColor:YELLOW_FILL}],
+        [{text:'',fontSize:10,fillColor:YELLOW_FILL,margin:[0,8,0,8]},{text:'',fontSize:10,fillColor:YELLOW_FILL},{text:'',fontSize:10,fillColor:YELLOW_FILL},{text:'',fontSize:10,fillColor:YELLOW_FILL}],
       ]},layout:tableLayout(),margin:[0,0,0,2]},
     ];
   }
   return [
     {text:'MODELO 5 - RECIBO DE TRANSPORTE URBANO', bold:true, alignment:'center', fontSize:11, margin:[0,0,0,2]},
-    {text:'(Metrô, Trem, Ônibus)', alignment:'center', fontSize:9, margin:[0,0,0,10]},
+    {text:'(Metrô, Trem, Ônibus)', alignment:'center', fontSize:10, margin:[0,0,0,10]},
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Processo nº: ',bold:true},d.processo],fontSize:9}],
-      [{text:[{text:'Outorgado(a): ',bold:true},d.outorgado],fontSize:9}],
-      [{text:[{text:'Interveniente (se houver): ',bold:true},'FUNCAMP'],fontSize:9}],
+      [{text:[{text:'Processo nº: ',bold:true},d.processo],fontSize:10}],
+      [{text:[{text:'Outorgado(a): ',bold:true},d.outorgado],fontSize:10}],
+      [{text:[{text:'Interveniente (se houver): ',bold:true},'FUNCAMP'],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
 
     {table:{widths:['*'],body:[
-      [{text:[{text:'Recibo: R$ ',bold:true},d.valor],fontSize:9}],
-      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExt}), referente a despesas com utilização de transporte urbano, conforme roteiro indicado abaixo. Justificativa: ${d.justificativa}`,fontSize:9}],
+      [{text:[{text:'Recibo: R$ ',bold:true},d.valor],fontSize:10}],
+      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExt}), referente a despesas com utilização de transporte urbano, conforme roteiro indicado abaixo.`,fontSize:10}],
+      [{text:[{text:'Justificativa: ',bold:true},{text:d.justificativa, italics:true}], fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:[{text:'DADOS DO PASSAGEIRO:',bold:true}],fontSize:9,margin:[0,0,0,2]},
+    {text:[{text:'DADOS DO PASSAGEIRO:',bold:true}],fontSize:10,margin:[0,0,0,2]},
     {table:{widths:['*'],body:[
-      [{text:`Nome: ${d.nome}`,fontSize:9}],
+      [{text:`Nome: ${d.nome}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:`Nº documento de Identidade: ${d.rg}`,fontSize:9},{text:`Nº do CPF: ${d.cpf}`,fontSize:9}],
+      [{text:`Nº documento de Identidade: ${d.rg}`,fontSize:10},{text:`Nº do CPF: ${d.cpf}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['*'],body:[
-      [{text:`Endereço (Logradouro e nº): ${d.endereco}`,fontSize:9}],
+      [{text:`Endereço (Logradouro e nº): ${d.endereco}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:`Complemento: ${d.complemento}`,fontSize:9},{text:`Bairro: ${d.bairro}`,fontSize:9}],
-      [{text:`Cidade: ${d.cidade}`,fontSize:9},{text:`Estado: ${d.estado}`,fontSize:9}],
+      [{text:`Complemento: ${d.complemento}`,fontSize:10},{text:`Bairro: ${d.bairro}`,fontSize:10}],
+      [{text:`Cidade: ${d.cidade}`,fontSize:10},{text:`Estado: ${d.estado}`,fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:[{text:'ROTEIRO DE UTILIZAÇÃO DE TRANSPORTE URBANO:',bold:true}],fontSize:9,margin:[0,0,0,4]},
+    {text:[{text:'ROTEIRO DE UTILIZAÇÃO DE TRANSPORTE URBANO:',bold:true}],fontSize:10,margin:[0,0,0,4]},
     ...tripSection(1, d.v1_traj, d.v1_datas, d.v1_qtd),
     ...tripSection(2, d.v2_traj, d.v2_datas, d.v2_qtd),
 
     blankLine(),
-    {text:[{text:'DADOS PARA REEMBOLSO:',bold:true}],fontSize:9,margin:[0,0,0,2]},
+    {text:[{text:'DADOS PARA REEMBOLSO:',bold:true}],fontSize:10,margin:[0,0,0,2]},
     {table:{widths:['*'],body:[
-      [{text:[{text:'Banco: ',bold:true},d.banco],fontSize:9}],
+      [{text:[{text:'Banco: ',bold:true},d.banco],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
     {table:{widths:['50%','50%'],body:[
-      [{text:[{text:'Agência: ',bold:true},d.agencia],fontSize:9},{text:[{text:'Conta Corrente: ',bold:true},d.conta],fontSize:9}],
+      [{text:[{text:'Agência: ',bold:true},d.agencia],fontSize:10},{text:[{text:'Conta Corrente: ',bold:true},d.conta],fontSize:10}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
     {table:{widths:['50%','50%'],body:[
-      [{text:[{text:'Local e Data: ',bold:true}],fontSize:9},{text:'',fontSize:9}],
-      [{text:'Assinatura do Passageiro',fontSize:9,margin:[0,30,0,0]},{text:'Assinatura do Outorgado ou Interveniente',fontSize:9,margin:[0,30,0,0]}],
+      [{text:[{text:'Local e Data: ',bold:true}],fontSize:10},{text:'',fontSize:10}],
+      [{text:'Assinatura do Passageiro',fontSize:10,margin:[0,30,0,0]},{text:'Assinatura do Outorgado ou Interveniente',fontSize:10,margin:[0,30,0,0]}],
     ]},layout:tableLayout(),margin:[0,0,0,2]},
 
     blankLine(),
-    {text:'FAPESP, dezembro de 2026.',fontSize:9},
+    {text:'FAPESP, dezembro de 2026.',fontSize:10},
   ];
 }
 
@@ -1155,8 +1163,10 @@ function gerarPDF() {
     if (!g(id)) { showStatus(`Preencha o campo obrigatório: ${document.querySelector('[id='+id+']')?.previousElementSibling?.textContent?.replace('*','').trim()||id}`, 'err'); document.getElementById(id)?.focus(); return; }
   }
 
+  const projSel = PROJETOS.find(p => p.id === document.getElementById('a_sel_projeto').value) || {};
   const base = {
     processo: g('a_processo'), outorgado: g('a_outorgado'), projeto: g('a_projeto'),
+    sigla: projSel.sigla || g('a_processo').replace(/\//g,'-'),
     nome: g('c_nome'), cpf: g('c_cpf'), rg: g('c_rg'),
     endereco: g('c_endereco'), complemento: g('c_complemento'), bairro: g('c_bairro'),
     cidade: g('c_cidade'), estado: g('c_estado').toUpperCase(),
@@ -1187,12 +1197,16 @@ function gerarPDF() {
         valor: g('m4_total'), valorExt: valorPorExtenso(g('m4_total')),
         inicio: fd(g('m4_inicio')), fim: fd(g('m4_fim')),
         qtd: g('m4_qtd'), unitario: g('m4_unitario'),
+        totalUSD: g('m4_total_usd_val'),
         justificativa: g('m4_justificativa'),
         cambioUSD: g('m4_cambio_usd'), dataCambio: fd(g('bcb_data_partida')),
         t1:{sd:fd(g('m4_t1_sd')),sh:ft(g('m4_t1_sh')),sl:g('m4_t1_sl'),cd:fd(g('m4_t1_cd')),ch:ft(g('m4_t1_ch')),cl:g('m4_t1_cl')},
         t2:{sd:fd(g('m4_t2_sd')),sh:ft(g('m4_t2_sh')),sl:g('m4_t2_sl'),cd:fd(g('m4_t2_cd')),ch:ft(g('m4_t2_ch')),cl:g('m4_t2_cl')},
       });
-      filename = `Modelo4_Diarias_${base.nome.split(' ')[0]}_${base.processo.replace(/\//g,'-')}.pdf`;
+      const dataInicioFmt = g('m4_inicio'); // já está em YYYY-MM-DD
+      const nomeArq = base.nome.split(' ').slice(0,2).join(' ');
+      const valorArq = g('m4_total').replace(/\./g,'');
+      filename = `Recibo de Diárias ${nomeArq} ${dataInicioFmt} R$ ${valorArq} MODELO 4 ${base.sigla}.pdf`;
     }
     else if (tipoSelecionado === 'm5') {
       if (!g('m5_valor')||!g('m5_valorExt')||!g('m5_justificativa')) {
@@ -1211,7 +1225,7 @@ function gerarPDF() {
       content,
       pageSize:'A4',
       pageMargins: MARGINS,
-      defaultStyle:{ font:'Roboto', fontSize:9 },
+      defaultStyle:{ font:'Roboto', fontSize:10 },
       styles:{ header:{fontSize:12,bold:true} }
     };
 
