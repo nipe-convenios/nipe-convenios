@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Gerador de Formulários FAPESP</title>
+<title>Solicitação de Reembolso / Recibo — FAPESP + FUNCAMP</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
 <style>
@@ -276,8 +276,8 @@
 <header>
   <div class="logo">📄</div>
   <div style="flex:1">
-    <h1>Gerador de Formulários FAPESP</h1>
-    <p>Preenchimento automático de recibos e formulários de reembolso</p>
+    <h1>Solicitação de Reembolso / Recibo — FAPESP + FUNCAMP</h1>
+    <p>Uso Interno NIPE — Preencha dados da solicitação para a geração do documento PDF</p>
   </div>
   <button id="btn_google_login" onclick="loginExplicit()" style="display:none; align-items:center; gap:8px; background:white; color:#1e4d8c; border:none; border-radius:6px; padding:8px 14px; font-size:13px; font-weight:700; cursor:pointer;">
     <svg width="16" height="16" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
@@ -515,9 +515,8 @@
       <div style="background:#fffbe6;border:1px solid #f0c040;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:13px">
         Data de referência: <strong id="m3_bcb_data_display">— (informe o período)</strong>
         <div style="margin-top:8px;font-size:12px">
-          1. <button type="button" onclick="abrirBCBModelo('m3')" id="m3_bcb_btn" style="background:#1d4ed8;color:white;border:none;border-radius:5px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">🏦 Consultar cotação BCB</button>
-          — procure <strong>Dólar dos EUA, Taxa de venda</strong><br>
-          2. Informe abaixo:
+          <button type="button" onclick="buscarCotacaoBCBModelo('m3')" id="m3_bcb_btn" style="background:#1d4ed8;color:white;border:none;border-radius:5px;padding:8px 14px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">🏦 Buscar cotação automaticamente</button>
+          <div id="m3_bcb_status" style="margin-top:6px;font-size:12px;min-height:16px"></div>
         </div>
       </div>
       <div class="form-row cols-2">
@@ -652,9 +651,8 @@
       <div style="background:#fffbe6;border:1px solid #f0c040;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:13px">
         Data de referência: <strong id="m4_bcb_data_display">— (informe o período)</strong>
         <div style="margin-top:8px;font-size:12px">
-          1. <button type="button" onclick="abrirBCBModelo('m4')" id="m4_bcb_btn" style="background:#1d4ed8;color:white;border:none;border-radius:5px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">🏦 Consultar cotação BCB</button>
-          — procure <strong>Dólar dos EUA, Taxa de venda</strong><br>
-          2. Informe abaixo:
+          <button type="button" onclick="buscarCotacaoBCBModelo('m4')" id="m4_bcb_btn" style="background:#1d4ed8;color:white;border:none;border-radius:5px;padding:8px 14px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">🏦 Buscar cotação automaticamente</button>
+          <div id="m4_bcb_status" style="margin-top:6px;font-size:12px;min-height:16px"></div>
         </div>
       </div>
       <div class="form-row cols-2">
@@ -1332,14 +1330,76 @@ function atualizarBCBModelo(pfx) {
     document.getElementById(`${pfx}_bcb_section`).style.display = 'block';
 }
 
-function abrirBCBModelo(pfx) {
+// ---- consulta PTAX via API Olinda (BCB) ----
+const PTAX_DIAS_RECUO = 15;
+function ptaxIsoParaOlinda(iso) { const [a,m,d]=iso.split('-'); return `${m}-${d}-${a}`; }
+function ptaxRecuar(iso, n) {
+  const [a,m,d]=iso.split('-').map(Number);
+  return new Date(a,m-1,d-n).toLocaleDateString('sv-SE');
+}
+function ptaxDiaSemana(iso) {
+  const [a,m,d]=iso.split('-').map(Number);
+  return new Date(a,m-1,d).toLocaleDateString('pt-BR',{weekday:'long'});
+}
+function ptaxIsoParaBr(iso) { const [a,m,d]=iso.split('-'); return `${d}/${m}/${a}`; }
+function ptaxFmt(n) { return n.toFixed(4).replace('.',','); }
+
+async function buscarCotacaoBCBModelo(pfx) {
+  const dataISO = document.getElementById(`${pfx}_bcb_data`)?.value;
   const btn = document.getElementById(`${pfx}_bcb_btn`);
-  const orig = btn.textContent;
-  btn.textContent = '⏳ Abrindo…'; btn.disabled = true;
-  setTimeout(() => {
-    window.open('https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes','_blank','noopener');
-    btn.textContent = orig; btn.disabled = false;
-  }, 1000);
+  const statusEl = document.getElementById(`${pfx}_bcb_status`);
+
+  if (!dataISO) {
+    statusEl.innerHTML = '<span style="color:#b91c1c">⚠️ Informe o período de início antes de buscar.</span>';
+    return;
+  }
+
+  btn.disabled = true;
+  btn.textContent = '⏳ Consultando…';
+  statusEl.textContent = '';
+
+  const ini = ptaxRecuar(dataISO, PTAX_DIAS_RECUO);
+  const fim = ptaxRecuar(dataISO, 1);
+  const url =
+    'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/' +
+    'CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)' +
+    `?@dataInicial='${ptaxIsoParaOlinda(ini)}'&@dataFinalCotacao='${ptaxIsoParaOlinda(fim)}'` +
+    '&$format=json&$orderby=dataHoraCotacao';
+
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const lista = ((await resp.json()).value || [])
+      .map(v => ({ data: v.dataHoraCotacao.slice(0,10), venda: v.cotacaoVenda, compra: v.cotacaoCompra }))
+      .filter(v => v.data < dataISO);
+
+    if (!lista.length) throw new Error('sem_cotacao');
+
+    const c = lista[lista.length - 1];
+    const fmtVenda = ptaxFmt(c.venda);
+
+    // Preenche o campo e dispara o cálculo
+    const campoCambio = document.getElementById(`${pfx}_cambio_usd`);
+    campoCambio.value = fmtVenda;
+    campoCambio.dispatchEvent(new Event('input'));
+
+    statusEl.innerHTML =
+      `<span style="color:#166534">✅ PTAX de venda: <strong>R$ ${fmtVenda}</strong> ` +
+      `(${ptaxDiaSemana(c.data)}, ${ptaxIsoParaBr(c.data)}) — ` +
+      `dia útil anterior a ${ptaxIsoParaBr(dataISO)}</span>`;
+    btn.innerHTML = '✔ Cotação obtida — buscar novamente';
+  } catch(e) {
+    if (e.message === 'sem_cotacao') {
+      statusEl.innerHTML = `<span style="color:#b91c1c">⚠️ Nenhuma cotação encontrada nos ${PTAX_DIAS_RECUO} dias anteriores. Informe o valor manualmente.</span>`;
+    } else {
+      statusEl.innerHTML =
+        '<span style="color:#b91c1c">⚠️ Não foi possível consultar o Banco Central. ' +
+        'Informe a cotação manualmente no campo abaixo.</span>';
+    }
+    btn.innerHTML = '🏦 Tentar novamente';
+  } finally {
+    btn.disabled = false;
+  }
 }
 
 function calcTotalBRLModelo(pfx) {
