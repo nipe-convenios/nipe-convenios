@@ -413,22 +413,14 @@ textarea{resize:vertical;min-height:70px}
         📅 Data de referência: <strong id="bcb_data_ref_display" style="font-size:14px;">— (informe o período acima)</strong>
       </div>
       <div style="margin-top:12px; padding-top:12px; border-top:1px solid #bfdbfe;">
-        <div style="font-size:12.5px; font-weight:700; color:#1e40af; margin-bottom:6px;">Como consultar:</div>
-        <div style="font-size:12.5px; color:#1e3a8a; line-height:1.8; margin-bottom:12px;">
-          1. Clique no botão abaixo para abrir a consulta de cotações do Banco Central<br>
-          2. Selecione a moeda <strong>Dólar dos EUA (USD)</strong> e informe a data de referência acima<br>
-          3. Copie o valor da coluna <strong>Taxa de venda</strong> e informe no campo abaixo
-        </div>
-        <button type="button" onclick="abrirBCB()" id="btn_bcb_link"
+        <button type="button" onclick="buscarCotacaoBCB()" id="btn_bcb_buscar"
           style="display:inline-flex; align-items:center; gap:8px; padding:11px 20px;
                  background:#1d4ed8; color:white; border:none; border-radius:7px;
                  font-size:14px; font-weight:700; font-family:inherit; cursor:pointer;
                  transition:background .15s;">
-          🏦 Consultar cotação no Banco Central
+          🏦 Buscar cotação automaticamente
         </button>
-        <div style="font-size:11px; color:#6b7280; margin-top:8px;">
-          Uma nova aba será aberta com a página de cotações do BCB.
-        </div>
+        <div id="bcb_status_inline" style="font-size:12.5px; margin-top:8px; min-height:18px;"></div>
       </div>
     </div>
 
@@ -857,15 +849,76 @@ function fmtCPFInput(el) {
   el.value=v;
 }
 
-function abrirBCB() {
-  const btn = document.getElementById('btn_bcb_link');
-  btn.textContent = '⏳ Abrindo…';
+// ---- consulta PTAX via API Olinda (BCB) ----
+const PTAX_DIAS_RECUO = 15;
+function ptaxIsoParaOlinda(iso) { const [a,m,d]=iso.split('-'); return `${m}-${d}-${a}`; }
+function ptaxRecuar(iso, n) {
+  const [a,m,d]=iso.split('-').map(Number);
+  return new Date(a,m-1,d-n).toLocaleDateString('sv-SE');
+}
+function ptaxDiaSemana(iso) {
+  const [a,m,d]=iso.split('-').map(Number);
+  return new Date(a,m-1,d).toLocaleDateString('pt-BR',{weekday:'long'});
+}
+function ptaxIsoParaBr(iso) { const [a,m,d]=iso.split('-'); return `${d}/${m}/${a}`; }
+function ptaxFmt(n) { return n.toFixed(4).replace('.',','); }
+
+async function buscarCotacaoBCB() {
+  const dataISO = document.getElementById('bcb_data_partida').value;
+  const btn = document.getElementById('btn_bcb_buscar');
+  const statusEl = document.getElementById('bcb_status_inline');
+
+  if (!dataISO) {
+    statusEl.innerHTML = '<span style="color:#b91c1c">⚠️ Informe o período de início antes de buscar a cotação.</span>';
+    return;
+  }
+
   btn.disabled = true;
-  setTimeout(() => {
-    window.open('https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes', '_blank', 'noopener');
-    btn.innerHTML = '🏦 Consultar cotação no Banco Central';
+  btn.textContent = '⏳ Consultando Banco Central…';
+  statusEl.textContent = '';
+
+  const ini = ptaxRecuar(dataISO, PTAX_DIAS_RECUO);
+  const fim = ptaxRecuar(dataISO, 1);
+  const url =
+    'https://olinda.bcb.gov.br/olinda/servico/PTAX/versao/v1/odata/' +
+    'CotacaoDolarPeriodo(dataInicial=@dataInicial,dataFinalCotacao=@dataFinalCotacao)' +
+    `?@dataInicial='${ptaxIsoParaOlinda(ini)}'&@dataFinalCotacao='${ptaxIsoParaOlinda(fim)}'` +
+    '&$format=json&$orderby=dataHoraCotacao';
+
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const lista = ((await resp.json()).value || [])
+      .map(v => ({ data: v.dataHoraCotacao.slice(0,10), venda: v.cotacaoVenda, compra: v.cotacaoCompra }))
+      .filter(v => v.data < dataISO);
+
+    if (!lista.length) throw new Error('sem_cotacao');
+
+    const c = lista[lista.length - 1];
+    const fmtVenda = ptaxFmt(c.venda);
+
+    // Preenche o campo de cotação e dispara o cálculo
+    const campoCambio = document.getElementById('m4_cambio_usd');
+    campoCambio.value = fmtVenda;
+    campoCambio.dispatchEvent(new Event('input'));
+
+    statusEl.innerHTML =
+      `<span style="color:#166534">✅ PTAX de venda: <strong>R$ ${fmtVenda}</strong> ` +
+      `(${ptaxDiaSemana(c.data)}, ${ptaxIsoParaBr(c.data)}) — ` +
+      `dia útil anterior a ${ptaxIsoParaBr(dataISO)}</span>`;
+    btn.innerHTML = '✔ Cotação obtida — buscar novamente';
+  } catch(e) {
+    if (e.message === 'sem_cotacao') {
+      statusEl.innerHTML = `<span style="color:#b91c1c">⚠️ Nenhuma cotação encontrada nos ${PTAX_DIAS_RECUO} dias anteriores. Informe o valor manualmente.</span>`;
+    } else {
+      statusEl.innerHTML =
+        '<span style="color:#b91c1c">⚠️ Não foi possível consultar o Banco Central agora. ' +
+        'Informe a cotação manualmente no campo abaixo.</span>';
+    }
+    btn.innerHTML = '🏦 Tentar novamente';
+  } finally {
     btn.disabled = false;
-  }, 1000);
+  }
 }
 
 function g(id){return(document.getElementById(id)||{}).value?.trim()||'';}
