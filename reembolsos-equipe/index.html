@@ -4,7 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gerador de Formulários FAPESP</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
 <style>
   :root {
     --bg: #f5f7fa;
@@ -425,47 +426,117 @@
         <textarea id="m1_finalidade" rows="2" placeholder="Ex.: participação em reunião científica em Brasília, nos dias 10 e 11 de outubro de 2025"></textarea>
       </div>
     </div>
+    <div class="form-row cols-1">
+      <div class="field-group">
+        <label>Justificativa da despesa e relação com o projeto <span class="req">*</span></label>
+        <textarea id="m1_justificativa" rows="2" placeholder="Descreva por que esta despesa foi necessária e como ela se relaciona com as atividades do projeto."></textarea>
+      </div>
+    </div>
   </div>
 
   <!-- Modelo 3: Diária para o Outorgado -->
   <div id="sec_modelo3" class="card section-modelo">
     <div class="card-title">D — Dados de Diárias para o Outorgado (Modelo 3)</div>
 
-    <div class="form-row cols-2">
-      <div class="field-group">
-        <label>Valor (R$) <span class="req">*</span></label>
-        <input type="text" id="m3_valor" placeholder="Ex.: 1.500,00" oninput="updateExtenso('m3')">
-        <div class="valor-extenso-hint" id="m3_extenso_hint"></div>
-      </div>
-      <div class="field-group">
-        <label>Valor por extenso <span class="req">*</span></label>
-        <input type="text" id="m3_valorExtenso" placeholder="Ex.: um mil e quinhentos reais">
+    <!-- Perfil -->
+    <div style="margin-bottom:16px">
+      <label style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:8px;display:block">Perfil do outorgado <span class="req">*</span></label>
+      <div style="display:flex;flex-direction:column;gap:8px" id="m3_perfil_opts">
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:2px solid var(--border);border-radius:7px;cursor:pointer" id="m3_popt_a" onclick="selectPerfilModelo('m3','A')">
+          <input type="radio" name="m3_perfil" value="A" id="m3_perfil_a" style="margin-top:2px;width:16px;height:16px;flex-shrink:0">
+          <div><div style="font-weight:700;font-size:13.5px;color:var(--primary)">Perfil A — Doutor ou equivalente</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">Pesquisador Responsável, Principal, Associado, Pós-Doutorando ou Visitante com título de doutor</div></div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:2px solid var(--border);border-radius:7px;cursor:pointer" id="m3_popt_b" onclick="selectPerfilModelo('m3','B')">
+          <input type="radio" name="m3_perfil" value="B" id="m3_perfil_b" style="margin-top:2px;width:16px;height:16px;flex-shrink:0">
+          <div><div style="font-weight:700;font-size:13.5px;color:var(--primary)">Perfil B — Bolsista ou membro sem doutorado</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">Bolsistas (exceto pós-doutorado) e membros sem titulação de doutor</div></div>
+        </label>
       </div>
     </div>
+
+    <!-- Lookup tabela FAPESP -->
+    <div class="diaria-lookup-eq" id="m3_lookup" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;padding:14px;margin-bottom:14px">
+      <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:10px">📋 Tabela FAPESP — selecione o tipo de viagem</div>
+      <div class="form-row cols-2">
+        <div>
+          <label>Tipo de viagem</label>
+          <select id="m3_dl_tipo" onchange="consultarDiariaModelo('m3')">
+            <option value="">Selecione…</option>
+            <option value="nac_cap">Nacional — Capital ou cidade especial</option>
+            <option value="nac_dem">Nacional — Demais localidades</option>
+            <option value="nac_sp">Nacional — Sem pernoite</option>
+            <option value="nac_ref">Nacional — Apenas refeições</option>
+            <option value="int">Internacional (com pernoite)</option>
+          </select>
+        </div>
+        <div id="m3_dl_pais_wrap" style="display:none">
+          <label>País de destino</label>
+          <select id="m3_dl_pais" onchange="consultarDiariaModelo('m3')"><option value="">Selecione…</option></select>
+        </div>
+      </div>
+      <div id="m3_dl_cidade_wrap" style="display:none;margin-top:8px">
+        <label>Cidade de destino</label>
+        <select id="m3_dl_cidade" onchange="consultarDiariaModelo('m3')"><option value="">Selecione…</option></select>
+      </div>
+      <div id="m3_lookup_result" style="margin-top:8px;font-size:13px;color:#1e40af;min-height:18px"></div>
+    </div>
+
     <div class="form-row cols-2">
       <div class="field-group">
         <label>Início do período <span class="req">*</span></label>
-        <input type="date" id="m3_periodoInicio">
+        <input type="date" id="m3_periodoInicio" onchange="atualizarBCBModelo('m3')">
       </div>
       <div class="field-group">
         <label>Fim do período <span class="req">*</span></label>
         <input type="date" id="m3_periodoFim">
       </div>
     </div>
-    <div class="form-row cols-2">
+    <div class="form-row cols-3" style="margin-bottom:4px">
       <div class="field-group">
-        <label>Nº de diárias e valor unitário</label>
-        <input type="text" id="m3_diarias" placeholder="Ex.: 5 diárias × R$ 300,00">
+        <label>Quantidade de diárias <span class="req">*</span></label>
+        <input type="number" id="m3_qtd" min="1" step="1" placeholder="Ex.: 5" oninput="calcDiariasModelo('m3')">
       </div>
       <div class="field-group">
-        <label>Cotação do dólar (se houver)</label>
-        <input type="text" id="m3_cambio" placeholder="Ex.: 5,25">
+        <label>Valor unitário</label>
+        <input type="text" id="m3_unitario" readonly style="background:var(--section-bg);font-weight:600" placeholder="Calculado automaticamente">
+      </div>
+      <div class="field-group">
+        <label>Total — calculado</label>
+        <input type="text" id="m3_total" readonly style="background:var(--section-bg);font-weight:700" placeholder="Calculado">
       </div>
     </div>
+    <div class="valor-extenso-hint" id="m3_total_ext" style="margin-bottom:10px"></div>
+    <input type="hidden" id="m3_total_usd_val">
+
+    <!-- BCB para internacional -->
+    <div id="m3_bcb_section" style="display:none;margin-bottom:14px">
+      <div class="divider"></div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em">🏦 Cotação do Banco Central</div>
+      <input type="hidden" id="m3_bcb_data">
+      <div style="background:#fffbe6;border:1px solid #f0c040;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:13px">
+        Data de referência: <strong id="m3_bcb_data_display">— (informe o período)</strong>
+        <div style="margin-top:8px;font-size:12px">
+          1. <button type="button" onclick="abrirBCBModelo('m3')" id="m3_bcb_btn" style="background:#1d4ed8;color:white;border:none;border-radius:5px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">🏦 Consultar cotação BCB</button>
+          — procure <strong>Dólar dos EUA, Taxa de venda</strong><br>
+          2. Informe abaixo:
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div>
+          <label>Cotação USD — taxa de venda <span class="req">*</span></label>
+          <input type="text" id="m3_cambio_usd" placeholder="Ex.: 5,8700" oninput="calcDiariasModelo('m3')" style="font-weight:700">
+          <div style="font-size:11px;color:var(--text-muted);margin-top:3px">Use vírgula e 4 casas decimais</div>
+        </div>
+        <div id="m3_total_brl_wrap" style="display:none">
+          <label>Total em Reais (convertido)</label>
+          <input type="text" id="m3_total_brl" readonly style="background:#f0fdf4;font-weight:700;font-size:16px;border-color:#22c55e">
+        </div>
+      </div>
+    </div>
+
     <div class="form-row cols-1">
       <div class="field-group">
-        <label>Período de manutenção (se houver)</label>
-        <input type="text" id="m3_manutencao" placeholder="Ex.: 2 meses × R$ 3.000,00">
+        <label>Justificativa da viagem e relação com o projeto <span class="req">*</span></label>
+        <textarea id="m3_justificativa" rows="2" placeholder="Descreva o objetivo da viagem e como ela se relaciona com as atividades do projeto."></textarea>
       </div>
     </div>
     <div class="form-row cols-2">
@@ -478,10 +549,8 @@
         <input type="text" id="m3_residenteFiscal" placeholder="Brasil" value="Brasil">
       </div>
     </div>
-
     <div class="divider"></div>
     <div class="card-title" style="margin-bottom:10px">Roteiro de Viagem</div>
-
     <div class="trip-label">↗ Ida</div>
     <div class="trip-row">
       <div><label>Data de saída</label><input type="date" id="m3_t1_sd"></div>
@@ -506,41 +575,105 @@
   <div id="sec_modelo4" class="card section-modelo">
     <div class="card-title">D — Dados de Diárias para Terceiros (Modelo 4)</div>
 
-    <div class="form-row cols-2">
-      <div class="field-group">
-        <label>Valor (R$) <span class="req">*</span></label>
-        <input type="text" id="m4_valor" placeholder="Ex.: 1.500,00" oninput="updateExtenso('m4')">
-        <div class="valor-extenso-hint" id="m4_extenso_hint"></div>
-      </div>
-      <div class="field-group">
-        <label>Valor por extenso <span class="req">*</span></label>
-        <input type="text" id="m4_valorExtenso" placeholder="Ex.: um mil e quinhentos reais">
+    <!-- Perfil -->
+    <div style="margin-bottom:16px">
+      <label style="font-size:13px;font-weight:600;color:var(--text-muted);margin-bottom:8px;display:block">Perfil do solicitante <span class="req">*</span></label>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:2px solid var(--border);border-radius:7px;cursor:pointer" id="m4_popt_a" onclick="selectPerfilModelo('m4','A')">
+          <input type="radio" name="m4_perfil" value="A" id="m4_perfil_a" style="margin-top:2px;width:16px;height:16px;flex-shrink:0">
+          <div><div style="font-weight:700;font-size:13.5px;color:var(--primary)">Perfil A — Doutor ou equivalente</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">Pesquisador com título de doutor ou qualificação equivalente</div></div>
+        </label>
+        <label style="display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:2px solid var(--border);border-radius:7px;cursor:pointer" id="m4_popt_b" onclick="selectPerfilModelo('m4','B')">
+          <input type="radio" name="m4_perfil" value="B" id="m4_perfil_b" style="margin-top:2px;width:16px;height:16px;flex-shrink:0">
+          <div><div style="font-weight:700;font-size:13.5px;color:var(--primary)">Perfil B — Bolsista ou membro sem doutorado</div><div style="font-size:12px;color:var(--text-muted);margin-top:2px">Bolsistas e membros sem titulação de doutor</div></div>
+        </label>
       </div>
     </div>
+
+    <!-- Lookup tabela FAPESP -->
+    <div class="diaria-lookup-eq" id="m4_lookup" style="display:none;background:#eff6ff;border:1px solid #bfdbfe;border-radius:7px;padding:14px;margin-bottom:14px">
+      <div style="font-size:12.5px;font-weight:700;color:#1e40af;margin-bottom:10px">📋 Tabela FAPESP — selecione o tipo de viagem</div>
+      <div class="form-row cols-2">
+        <div>
+          <label>Tipo de viagem</label>
+          <select id="m4_dl_tipo" onchange="consultarDiariaModelo('m4')">
+            <option value="">Selecione…</option>
+            <option value="nac_cap">Nacional — Capital ou cidade especial</option>
+            <option value="nac_dem">Nacional — Demais localidades</option>
+            <option value="nac_sp">Nacional — Sem pernoite</option>
+            <option value="nac_ref">Nacional — Apenas refeições</option>
+            <option value="int">Internacional (com pernoite)</option>
+          </select>
+        </div>
+        <div id="m4_dl_pais_wrap" style="display:none">
+          <label>País de destino</label>
+          <select id="m4_dl_pais" onchange="consultarDiariaModelo('m4')"><option value="">Selecione…</option></select>
+        </div>
+      </div>
+      <div id="m4_dl_cidade_wrap" style="display:none;margin-top:8px">
+        <label>Cidade de destino</label>
+        <select id="m4_dl_cidade" onchange="consultarDiariaModelo('m4')"><option value="">Selecione…</option></select>
+      </div>
+      <div id="m4_lookup_result" style="margin-top:8px;font-size:13px;color:#1e40af;min-height:18px"></div>
+    </div>
+
     <div class="form-row cols-2">
       <div class="field-group">
         <label>Início do período <span class="req">*</span></label>
-        <input type="date" id="m4_periodoInicio">
+        <input type="date" id="m4_periodoInicio" onchange="atualizarBCBModelo('m4')">
       </div>
       <div class="field-group">
         <label>Fim do período <span class="req">*</span></label>
         <input type="date" id="m4_periodoFim">
       </div>
     </div>
-    <div class="form-row cols-2">
+    <div class="form-row cols-3" style="margin-bottom:4px">
       <div class="field-group">
-        <label>Nº de diárias e valor unitário</label>
-        <input type="text" id="m4_diarias" placeholder="Ex.: 5 diárias × R$ 300,00">
+        <label>Quantidade de diárias <span class="req">*</span></label>
+        <input type="number" id="m4_qtd" min="1" step="1" placeholder="Ex.: 5" oninput="calcDiariasModelo('m4')">
       </div>
       <div class="field-group">
-        <label>Cotação do dólar (se houver)</label>
-        <input type="text" id="m4_cambio" placeholder="Ex.: 5,25">
+        <label>Valor unitário</label>
+        <input type="text" id="m4_unitario" readonly style="background:var(--section-bg);font-weight:600" placeholder="Calculado automaticamente">
+      </div>
+      <div class="field-group">
+        <label>Total — calculado</label>
+        <input type="text" id="m4_total" readonly style="background:var(--section-bg);font-weight:700" placeholder="Calculado">
       </div>
     </div>
+    <div class="valor-extenso-hint" id="m4_total_ext" style="margin-bottom:10px"></div>
+    <input type="hidden" id="m4_total_usd_val">
+
+    <!-- BCB para internacional -->
+    <div id="m4_bcb_section" style="display:none;margin-bottom:14px">
+      <div class="divider"></div>
+      <div style="font-size:12.5px;font-weight:700;color:var(--primary);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em">🏦 Cotação do Banco Central</div>
+      <input type="hidden" id="m4_bcb_data">
+      <div style="background:#fffbe6;border:1px solid #f0c040;border-radius:6px;padding:12px 14px;margin-bottom:12px;font-size:13px">
+        Data de referência: <strong id="m4_bcb_data_display">— (informe o período)</strong>
+        <div style="margin-top:8px;font-size:12px">
+          1. <button type="button" onclick="abrirBCBModelo('m4')" id="m4_bcb_btn" style="background:#1d4ed8;color:white;border:none;border-radius:5px;padding:6px 12px;font-size:12px;font-weight:700;font-family:inherit;cursor:pointer">🏦 Consultar cotação BCB</button>
+          — procure <strong>Dólar dos EUA, Taxa de venda</strong><br>
+          2. Informe abaixo:
+        </div>
+      </div>
+      <div class="form-row cols-2">
+        <div>
+          <label>Cotação USD — taxa de venda <span class="req">*</span></label>
+          <input type="text" id="m4_cambio_usd" placeholder="Ex.: 5,8700" oninput="calcDiariasModelo('m4')" style="font-weight:700">
+          <div style="font-size:11px;color:var(--text-muted);margin-top:3px">Use vírgula e 4 casas decimais</div>
+        </div>
+        <div id="m4_total_brl_wrap" style="display:none">
+          <label>Total em Reais (convertido)</label>
+          <input type="text" id="m4_total_brl" readonly style="background:#f0fdf4;font-weight:700;font-size:16px;border-color:#22c55e">
+        </div>
+      </div>
+    </div>
+
     <div class="form-row cols-1">
       <div class="field-group">
-        <label>Período de manutenção (se houver)</label>
-        <input type="text" id="m4_manutencao" placeholder="Ex.: 2 meses × R$ 3.000,00">
+        <label>Justificativa da viagem e relação com o projeto <span class="req">*</span></label>
+        <textarea id="m4_justificativa" rows="2" placeholder="Descreva o objetivo da viagem e como ela se relaciona com as atividades do projeto."></textarea>
       </div>
     </div>
     <div class="form-row cols-1">
@@ -549,10 +682,8 @@
         <input type="text" id="m4_residenteFiscal" placeholder="Brasil" value="Brasil">
       </div>
     </div>
-
     <div class="divider"></div>
     <div class="card-title" style="margin-bottom:10px">Roteiro de Viagem</div>
-
     <div class="trip-label">↗ Ida</div>
     <div class="trip-row">
       <div><label>Data de saída</label><input type="date" id="m4_t1_sd"></div>
@@ -577,7 +708,7 @@
   <div id="sec_modelo5" class="card section-modelo">
     <div class="card-title">D — Dados do Recibo de Transporte Urbano (Modelo 5)</div>
     <div class="info-banner">
-      ℹ️ Os detalhes das viagens (meio de transporte, valor e quantidade) ficam destacados em <strong>amarelo</strong> no documento Word para preenchimento direto.
+      ℹ️ Os detalhes das viagens (meio de transporte, valor e quantidade) ficam destacados em <strong>amarelo</strong> no documento PDF para preenchimento direto.
     </div>
     <div class="form-row cols-2">
       <div class="field-group">
@@ -626,13 +757,19 @@
         <input type="text" id="m5_v2_qtd" placeholder="">
       </div>
     </div>
+    <div class="form-row cols-1">
+      <div class="field-group">
+        <label>Justificativa e relação com o projeto <span class="req">*</span></label>
+        <textarea id="m5_justificativa" rows="2" placeholder="Descreva brevemente por que esses deslocamentos foram necessários para o projeto."></textarea>
+      </div>
+    </div>
   </div>
 
   <!-- Generate Button -->
   <div class="card">
     <button class="btn-generate" id="btn_generate" onclick="generateDocument()">
       <div class="spinner" id="spinner"></div>
-      <span class="btn-text">⬇ Gerar Documento Word (.docx)</span>
+      <span class="btn-text">⬇ Gerar PDF</span>
     </button>
     <div class="status-msg" id="status_msg"></div>
   </div>
@@ -868,7 +1005,8 @@ async function loadSheetData() {
       const conv   = row['Convenio'] || '';
       const out    = row['Outorgado'] || '';
       const titulo = row['Título'] || row['Titulo'] || '';
-      if (conv && out) CONVENIOS[conv] = { outorgado: out, titulo };
+      const sigla = row['Sigla'] || conv.split(/[\s\/]/)[0].toUpperCase();
+      if (conv && out) CONVENIOS[conv] = { outorgado: out, titulo, sigla };
     });
 
     populateSelects();
@@ -1042,403 +1180,417 @@ function fmtDate(d) {
 function fmtTime(t) { return t || ''; }
 
 // =====================================================
-// DOCX XML GENERATOR
+// TABELA FAPESP — Diárias (vigente a partir 01/03/2026)
 // =====================================================
+const DIARIAS_NAC = {
+  A: { cap:853, dem:584, sp:436, ref:116 },
+  B: { cap:390, dem:390, sp:262, ref:70  }
+};
+const DIARIAS_INT = {
+  "Alemanha":{"Berlim":487,"Bonn":452,"Hamburgo":502,"Munique":555,"Demais localidades":412},
+  "Argentina":{"Buenos Aires":460,"Bariloche":429,"Córdoba":279,"Mendoza":517,"Demais localidades":194},
+  "Austrália":{"Canberra, Melbourne e Sydney":390,"Demais localidades":378},
+  "Áustria":{"Todas as localidades":409},
+  "Bélgica":{"Bruxelas":575,"Demais localidades":380},
+  "Canadá":{"Calgary":373,"Montreal":450,"Ottawa":494,"Toronto":494,"Vancouver":494,"Demais localidades":354},
+  "Chile":{"Santiago":320,"Demais localidades":305},
+  "China":{"Beijing":369,"Cantão":270,"Chengdu":320,"Hong-Kong":425,"Macau":498,"Xangai":322,"Demais localidades":243},
+  "Colômbia":{"Bogotá":182,"Medellín":227,"Demais localidades":122},
+  "Coréia do Sul":{"Seul":492,"Busan":492,"Daejeon":359,"Demais localidades":355},
+  "Dinamarca":{"Copenhague":601,"Demais localidades":499},
+  "Espanha":{"Madri":555,"Barcelona":523,"Demais localidades":399},
+  "Estados Unidos":{"Nova Iorque":620,"Washington":654,"São Francisco":595,"Los Angeles":617,"Boston":606,"Chicago":607,"Miami":509,"Demais localidades":509},
+  "Finlândia":{"Helsinque":545,"Demais localidades":399},
+  "França":{"Paris":644,"Demais localidades":484},
+  "Grécia":{"Atenas":373,"Demais localidades":299},
+  "Holanda":{"Amsterdã":569,"Demais localidades":443},
+  "Inglaterra":{"Londres":787,"Demais localidades":538},
+  "Irlanda":{"Dublin":626,"Demais localidades":502},
+  "Israel":{"Jerusalém":486,"Tel Aviv":618,"Demais localidades":408},
+  "Itália":{"Roma":622,"Milão":653,"Florença":562,"Demais localidades":469},
+  "Japão":{"Tóquio":470,"Osaka":432,"Kyoto":432,"Demais localidades":362},
+  "México":{"Cidade do México":296,"Cancún":355,"Demais localidades":247},
+  "Noruega":{"Oslo":684,"Demais localidades":543},
+  "Nova Zelândia":{"Auckland":399,"Demais localidades":373},
+  "Peru":{"Lima":228,"Demais localidades":181},
+  "Polônia":{"Varsóvia":310,"Demais localidades":248},
+  "Portugal":{"Lisboa":516,"Porto":452,"Demais localidades":399},
+  "Reino Unido":{"Londres":787,"Demais localidades":538},
+  "Rússia":{"Moscou":408,"São Petersburgo":388,"Demais localidades":299},
+  "Suécia":{"Estocolmo":611,"Demais localidades":487},
+  "Suíça":{"Genebra":739,"Zurique":730,"Demais localidades":617},
+  "Turquia":{"Istambul":348,"Ancara":286,"Demais localidades":232},
+  "Uruguai":{"Montevidéu":378,"Demais localidades":299},
+  "África do Sul":{"Joanesburgo":314,"Cidade do Cabo":349,"Demais localidades":162},
+};
 
-const NS = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+// Preenche selects de país para m3 e m4
+['m3','m4'].forEach(pfx => {
+  const sel = document.getElementById(`${pfx}_dl_pais`);
+  if (!sel) return;
+  Object.keys(DIARIAS_INT).sort().forEach(p => {
+    const o = document.createElement('option'); o.value = p; o.textContent = p; sel.appendChild(o);
+  });
+});
 
-function esc(s) {
-  if (s == null) return '';
-  return String(s)
-    .replace(/&/g,'&amp;')
-    .replace(/</g,'&lt;')
-    .replace(/>/g,'&gt;')
-    .replace(/"/g,'&quot;');
+// Perfil por modelo
+const perfilModelo = { m3: null, m4: null };
+const valorUnitModelo = { m3: 0, m4: 0 };
+const tipoViagemModelo = { m3: '', m4: '' };
+
+function selectPerfilModelo(pfx, p) {
+  perfilModelo[pfx] = p;
+  document.getElementById(`${pfx}_popt_a`).style.borderColor = p==='A' ? 'var(--primary)' : 'var(--border)';
+  document.getElementById(`${pfx}_popt_b`).style.borderColor = p==='B' ? 'var(--primary)' : 'var(--border)';
+  document.getElementById(`${pfx}_perfil_${p.toLowerCase()}`).checked = true;
+  document.getElementById(`${pfx}_lookup`).style.display = 'block';
+  consultarDiariaModelo(pfx);
 }
 
-function run(text, opts={}) {
-  const rpr = opts.bold ? '<w:rPr><w:b/><w:bCs/></w:rPr>' : '';
-  return `<w:r>${rpr}<w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
-}
-function brun(text) { return run(text, {bold:true}); }
+function consultarDiariaModelo(pfx) {
+  const tipo = document.getElementById(`${pfx}_dl_tipo`).value;
+  const pais = document.getElementById(`${pfx}_dl_pais`)?.value || '';
+  const perfil = perfilModelo[pfx];
+  const resEl = document.getElementById(`${pfx}_lookup_result`);
 
-function para(runs, opts={}) {
-  let ppr = '';
-  if (opts.center) ppr = '<w:pPr><w:jc w:val="center"/></w:pPr>';
-  if (opts.bold_center) ppr = '<w:pPr><w:jc w:val="center"/></w:pPr>';
-  return `<w:p>${ppr}${runs}</w:p>`;
-}
-function blank() { return '<w:p><w:pPr></w:pPr></w:p>'; }
+  document.getElementById(`${pfx}_dl_pais_wrap`).style.display = tipo === 'int' ? 'block' : 'none';
+  document.getElementById(`${pfx}_dl_cidade_wrap`).style.display = (tipo === 'int' && pais) ? 'block' : 'none';
 
-const BORDER_ATTRS = 'w:val="single" w:sz="4" w:space="0" w:color="000000"';
-function cell(innerXml, opts={}) {
-  const span = opts.span > 1 ? `<w:gridSpan w:val="${opts.span}"/>` : '';
-  const shading = opts.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${opts.fill}"/>` : '';
-  const borders = `<w:tcBorders>
-    <w:top ${BORDER_ATTRS}/><w:left ${BORDER_ATTRS}/>
-    <w:bottom ${BORDER_ATTRS}/><w:right ${BORDER_ATTRS}/>
-  </w:tcBorders>`;
-  const width = opts.w ? `<w:tcW w:w="${Math.round(opts.w)}" w:type="dxa"/>` : '';
-  return `<w:tc><w:tcPr>${width}${span}${borders}${shading}</w:tcPr>${innerXml}</w:tc>`;
-}
-function pCell(runs, opts={}) { return cell(para(runs), opts); }
+  if (tipo === 'int' && pais && DIARIAS_INT[pais]) {
+    const selCid = document.getElementById(`${pfx}_dl_cidade`);
+    const atual = selCid.value;
+    selCid.innerHTML = '<option value="">Selecione a cidade…</option>';
+    Object.keys(DIARIAS_INT[pais]).forEach(c => {
+      const o = document.createElement('option'); o.value = c;
+      o.textContent = `${c} — US$ ${DIARIAS_INT[pais][c].toFixed(2)}`; selCid.appendChild(o);
+    });
+    if (atual) selCid.value = atual;
+  }
 
-function tblXml(colWidths, rowsXml) {
-  const totalW = colWidths.reduce((a,b)=>a+b,0);
-  const gridCols = colWidths.map(w=>`<w:gridCol w:w="${Math.round(w)}"/>`).join('');
-  return `<w:tbl>
-    <w:tblPr>
-      <w:tblW w:w="${totalW}" w:type="dxa"/>
-      <w:tblBorders>
-        <w:insideH ${BORDER_ATTRS}/><w:insideV ${BORDER_ATTRS}/>
-      </w:tblBorders>
-    </w:tblPr>
-    <w:tblGrid>${gridCols}</w:tblGrid>
-    ${rowsXml}
-  </w:tbl>`;
-}
-function row(cellsXml, opts={}) {
-  const rpr = opts.height ? `<w:trPr><w:trHeight w:val="${opts.height}" w:hRule="atLeast"/></w:trPr>` : '';
-  return `<w:tr>${rpr}${cellsXml}</w:tr>`;
-}
+  document.getElementById(`${pfx}_bcb_section`).style.display = 'none';
+  valorUnitModelo[pfx] = 0;
+  tipoViagemModelo[pfx] = '';
 
-const W = 9072;
+  if (!tipo || !perfil) { resEl.textContent = ''; return; }
 
-// Single-column table row
-function row1(runs, w, opts={}) {
-  return row(pCell(runs, {w, span:1}));
-}
-// Two-column table row
-function row2(rl, rr) {
-  return row(pCell(rl, {w:W/2}) + pCell(rr, {w:W/2}));
+  if (tipo === 'int') {
+    const cidade = document.getElementById(`${pfx}_dl_cidade`)?.value || '';
+    if (!pais || !cidade) { resEl.textContent = ''; return; }
+    const val = DIARIAS_INT[pais]?.[cidade];
+    if (!val) return;
+    valorUnitModelo[pfx] = val;
+    tipoViagemModelo[pfx] = 'int';
+    resEl.innerHTML = `✅ Diária internacional: <strong>US$ ${val.toFixed(2)}</strong> por dia com pernoite`;
+    document.getElementById(`${pfx}_unitario`).value = val.toFixed(2).replace('.',',');
+    document.getElementById(`${pfx}_bcb_section`).style.display = 'block';
+    calcDiariasModelo(pfx);
+  } else {
+    tipoViagemModelo[pfx] = 'nac';
+    const map = {nac_cap:'cap',nac_dem:'dem',nac_sp:'sp',nac_ref:'ref'};
+    const v = DIARIAS_NAC[perfil][map[tipo]];
+    valorUnitModelo[pfx] = v;
+    const fmtBR = v.toFixed(2).replace('.',',');
+    resEl.innerHTML = `✅ Diária FAPESP (Perfil ${perfil}): <strong>R$ ${fmtBR}</strong> por dia`;
+    document.getElementById(`${pfx}_unitario`).value = fmtBR;
+    calcDiariasModelo(pfx);
+  }
 }
 
-function bankRows(d) {
-  return tblXml([W], [row1(brun('Banco: ') + run(d.banco), W)]) +
-    tblXml([W/2,W/2], [row2(brun('Agência: ') + run(d.agencia), brun('Conta Corrente: ') + run(d.conta))]);
+function calcDiariasModelo(pfx) {
+  const qtd = parseFloat(document.getElementById(`${pfx}_qtd`)?.value) || 0;
+  const unit = valorUnitModelo[pfx];
+  if (qtd <= 0 || unit <= 0) return;
+
+  if (tipoViagemModelo[pfx] === 'int') {
+    const totalUSD = qtd * unit;
+    const fmtUSD = totalUSD.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById(`${pfx}_total`).value = fmtUSD + ' US$';
+    document.getElementById(`${pfx}_total_usd_val`).value = fmtUSD;
+    atualizarBCBModelo(pfx);
+    calcTotalBRLModelo(pfx);
+  } else {
+    const total = qtd * unit;
+    const fmtBR = total.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+    document.getElementById(`${pfx}_total`).value = fmtBR;
+    document.getElementById(`${pfx}_total_ext`).textContent = valorPorExtenso(fmtBR);
+  }
 }
 
-function tripTableXml(trips) {
-  const w6 = W/6;
-  const hdRow = row(
-    cell(para(brun('SAÍDA:')), {w:W/2, span:3}) +
-    cell(para(brun('CHEGADA:')), {w:W/2, span:3})
-  );
-  const hRow = row(
-    pCell(brun('Data'),{w:w6}) + pCell(brun('Hora'),{w:w6}) + pCell(brun('Localidade'),{w:w6}) +
-    pCell(brun('Data'),{w:w6}) + pCell(brun('Hora'),{w:w6}) + pCell(brun('Localidade'),{w:w6})
-  );
+function atualizarBCBModelo(pfx) {
+  const inicio = document.getElementById(`${pfx}_periodoInicio`)?.value;
+  if (!inicio) return;
+  let d = new Date(inicio + 'T12:00:00');
+  d.setDate(d.getDate() - 1);
+  while ([0,6].includes(d.getDay())) d.setDate(d.getDate() - 1);
+  const mm = String(d.getMonth()+1).padStart(2,'0');
+  const dd2 = String(d.getDate()).padStart(2,'0');
+  const yyyy = d.getFullYear();
+  document.getElementById(`${pfx}_bcb_data_display`).textContent =
+    `${dd2}/${mm}/${yyyy} (dia útil anterior a ${fmtDate(inicio)})`;
+  document.getElementById(`${pfx}_bcb_data`).value = `${yyyy}-${mm}-${dd2}`;
+  if (tipoViagemModelo[pfx] === 'int')
+    document.getElementById(`${pfx}_bcb_section`).style.display = 'block';
+}
+
+function abrirBCBModelo(pfx) {
+  const btn = document.getElementById(`${pfx}_bcb_btn`);
+  const orig = btn.textContent;
+  btn.textContent = '⏳ Abrindo…'; btn.disabled = true;
+  setTimeout(() => {
+    window.open('https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes','_blank','noopener');
+    btn.textContent = orig; btn.disabled = false;
+  }, 1000);
+}
+
+function calcTotalBRLModelo(pfx) {
+  const cambioStr = document.getElementById(`${pfx}_cambio_usd`)?.value?.replace(',','.');
+  const totalUSDStr = document.getElementById(`${pfx}_total_usd_val`)?.value;
+  if (!cambioStr || !totalUSDStr) return;
+  const cambio = parseFloat(cambioStr) || 0;
+  const totalUSD = parseFloat(totalUSDStr.replace(/\./g,'').replace(',','.')) || 0;
+  if (!cambio || !totalUSD) return;
+  const totalBRL = totalUSD * cambio;
+  const fmtBRL = totalBRL.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById(`${pfx}_total_brl`).value = fmtBRL;
+  document.getElementById(`${pfx}_total_brl_wrap`).style.display = 'block';
+  document.getElementById(`${pfx}_total`).value = fmtBRL;
+  document.getElementById(`${pfx}_total_ext`).textContent = valorPorExtenso(fmtBRL);
+}
+
+// =====================================================
+// PDF GENERATOR — pdfmake
+// =====================================================
+// =====================================================
+// PDF BUILDER — pdfmake
+// =====================================================
+const MARGINS_PDF = [56.7, 56.7, 56.7, 56.7];
+
+function tLayout() {
+  return {
+    hLineWidth:()=>0.5, vLineWidth:()=>0.5,
+    hLineColor:()=>'#444', vLineColor:()=>'#444',
+    paddingLeft:()=>5, paddingRight:()=>5,
+    paddingTop:()=>3, paddingBottom:()=>3,
+  };
+}
+function pRow1(text, bold=false) {
+  return {table:{widths:['*'],body:[[{text,bold,fontSize:10}]]},layout:tLayout(),margin:[0,0,0,0]};
+}
+function pRow2(l, r, bl=false, br=false) {
+  return {table:{widths:['50%','50%'],body:[[{text:l,bold:bl,fontSize:10},{text:r,bold:br,fontSize:10}]]},layout:tLayout(),margin:[0,0,0,0]};
+}
+function pBlank() { return {text:'',margin:[0,4,0,4]}; }
+function pBold(t) { return {text:t, bold:true}; }
+function pItalic(t) { return {text:t, italics:true}; }
+
+function pTripTable(trips) {
   const dataRows = [];
-  for (let i = 0; i < 3; i++) {
-    const t = trips[i] || {};
-    dataRows.push(row(
-      pCell(run(t.saida_data||''),{w:w6}) + pCell(run(t.saida_hora||''),{w:w6}) + pCell(run(t.saida_local||''),{w:w6}) +
-      pCell(run(t.chegada_data||''),{w:w6}) + pCell(run(t.chegada_hora||''),{w:w6}) + pCell(run(t.chegada_local||''),{w:w6})
-    , {height:500}));
+  for (let i=0;i<3;i++) {
+    const t = trips[i]||{};
+    dataRows.push([
+      {text:t.saida_data||'',fontSize:10},{text:t.saida_hora||'',fontSize:10},{text:t.saida_local||'',fontSize:10},
+      {text:t.chegada_data||'',fontSize:10},{text:t.chegada_hora||'',fontSize:10},{text:t.chegada_local||'',fontSize:10},
+    ]);
   }
-  return tblXml([w6,w6,w6,w6,w6,w6].map(Math.round), hdRow + hRow + dataRows.join(''));
+  return {
+    table:{widths:['16.6%','16.6%','16.6%','16.6%','16.6%','16.8%'],body:[
+      [{text:'SAÍDA:',bold:true,colSpan:3,fontSize:10},{},...Array(1).fill({}),{text:'CHEGADA:',bold:true,colSpan:3,fontSize:10},...Array(2).fill({})],
+      [{text:'Data',bold:true,fontSize:10},{text:'Hora',bold:true,fontSize:10},{text:'Localidade',bold:true,fontSize:10},
+       {text:'Data',bold:true,fontSize:10},{text:'Hora',bold:true,fontSize:10},{text:'Localidade',bold:true,fontSize:10}],
+      ...dataRows.map(r=>r.length===1?[{...r[0],colSpan:6},...Array(5).fill({})]:r),
+    ]},
+    layout:tLayout(), margin:[0,0,0,0]
+  };
 }
 
-function diariaFieldsXml(d) {
-  return tblXml([W], [
-    row1(run(`Nº de diárias utilizadas/valor unitário: ${d.diarias||''}`), W),
-    row1(run(`Período de manutenção utilizado/valor por mês: ${d.manutencao||''}`), W),
-    row1(run(`Câmbio utilizado (para diárias ou manutenção mensal no exterior): 1 U$$ = R$ ${d.cambio||''}`), W),
-  ].join(''));
-}
-
-const OBS_TEXT = 'Observações: 1. Na ausência de passagem que comprove a realização da viagem no período e roteiro indicado acima, apresentar comprovante de afastamento da Instituição, declaração da instituição visitada, certificado de participação em reunião científica, ou outro documento, em que conste o período e o local do evento/visita. 2. Anexar o comprovante da taxa de câmbio utilizada na conversão da despesa em moeda estrangeira.';
-
-function sigRow2(label1, label2) {
-  return tblXml([W/2,W/2].map(Math.round), [
-    row2(brun('Local e Data: '), brun('Local e Data: ')),
-    row(pCell(run(label1),{w:W/2}) + pCell(run(label2),{w:W/2}), {height:1200}),
-  ].join(''));
-}
-function sigRow1(label) {
-  return tblXml([W], [
-    row1(brun('Local e Data: '), W),
-    row(pCell(run(label),{w:W}), {height:1200}),
-  ].join(''));
-}
-
-function commonPersonBlock(d) {
-  return tblXml([W/2,W/2].map(Math.round), [
-    row2(run('Nº documento de Identidade: ') + run(d.rg), run('Nº do CPF: ') + run(d.cpf)),
-  ].join('')) +
-  tblXml([W], [row1(run('Endereço (Logradouro e número): ') + run(d.endereco), W)].join('')) +
-  tblXml([W/2,W/2].map(Math.round), [
-    row2(run('Complemento: ') + run(d.complemento), run('Bairro: ') + run(d.bairro)),
-    row2(run('Cidade: ') + run(d.cidade), run('Estado: ') + run(d.estado)),
-  ].join(''));
-}
-
-function buildModelo1Xml(d) {
+function pBankRows(d) {
   return [
-    para(brun('MODELO 1 - RECIBO DE REEMBOLSO'), {center:true}),
-    para(run('Recibo de reembolso de recursos a pesquisadores visitantes e a terceiros.'), {center:true}),
-    blank(),
-    tblXml([W], [
-      row1(brun('Processo nº: ') + run(d.processo), W),
-      row1(brun('Outorgado(a): ') + run(d.outorgado), W),
-      row1(brun('Interveniente (se houver): ') + run(d.interveniente), W),
-    ].join('')),
-    blank(),
-    tblXml([W], [
-      row1(brun('Recibo: R$ ') + run(d.valor), W),
-      row1(run(`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExtenso}), referente ao reembolso de ${d.reembolsoDe}, com a finalidade de ${d.finalidade}.`), W),
-      row1(brun('Nome do Visitante ou Terceiro: ') + run(d.nome), W),
-    ].join('')),
-    commonPersonBlock(d),
-    blank(),
-    para(brun('DADOS PARA REEMBOLSO:')),
-    bankRows(d),
-    blank(),
-    sigRow2('Assinatura do Visitante/Terceiro', 'Assinatura do Outorgado'),
-    blank(),
-    para(run('FAPESP, outubro de 2025.')),
-  ].join('');
+    pRow1([pBold('Banco: '),d.banco]),
+    pRow2([pBold('Agência: '),d.agencia],[pBold('Conta Corrente: '),d.conta]),
+  ];
 }
 
-function buildModelo3Xml(d) {
+function pPersonBlock(d) {
   return [
-    para(brun('MODELO 3 - RECIBO DE DIÁRIAS/MANUTENÇÃO PARA O OUTORGADO'), {center:true}),
-    blank(),
-    tblXml([W], [
-      row1(brun('Processo nº: ') + run(d.processo), W),
-      row1(brun('Outorgado: ') + run(d.outorgado), W),
-    ].join('')),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(run('Nº documento de Identidade: ') + run(d.rg), run('Nº do CPF: ') + run(d.cpf)),
-    ].join('')),
-    tblXml([W], [
-      row1(run('Endereço (Logradouro e nº): ') + run(d.endereco), W),
-    ].join('')),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(run('Complemento: ') + run(d.complemento), run('Bairro: ') + run(d.bairro)),
-      row2(run('Cidade: ') + run(d.cidade), run('Estado: ') + run(d.estado)),
-    ].join('')),
-    tblXml([W], [
-      row1(run('Favorecido é residente fiscal em qual país? ') + run(d.residenteFiscal||'Brasil'), W),
-    ].join('')),
-    blank(),
-    tblXml([W], [
-      row1(brun('Recibo: R$ ') + run(d.valor), W),
-      row1(run(`Recebi a importância de R$ ${d.valor} (${d.valorExtenso}), referente à utilização de manutenção/diárias entre o período de ${d.periodoInicio} a ${d.periodoFim}, para o desenvolvimento de atividades de pesquisa, conforme roteiro de viagem indicado abaixo.`), W),
-    ].join('')),
-    blank(),
-    para(brun('ROTEIRO DE VIAGEM PARA COMPROVAÇÃO DE DIÁRIAS:')),
-    tripTableXml(d.trips||[]),
-    blank(),
-    diariaFieldsXml(d),
-    blank(),
-    para(brun('DADOS PARA REEMBOLSO:')),
-    bankRows(d),
-    blank(),
-    para(run(OBS_TEXT)),
-    blank(),
-    sigRow1('Assinatura do Outorgado'),
-    blank(),
-    para(run('FAPESP, outubro de 2025.')),
-  ].join('');
+    pRow2(`Nº documento de Identidade: ${d.rg}`,`Nº do CPF: ${d.cpf}`),
+    pRow1(`Endereço (Logradouro e número): ${d.endereco}`),
+    pRow2(`Complemento: ${d.complemento}`,`Bairro: ${d.bairro}`),
+    pRow2(`Cidade: ${d.cidade}`,`Estado: ${d.estado}`),
+  ];
 }
 
-function buildModelo4Xml(d) {
+function pSig2(l1, l2) {
+  return {table:{widths:['50%','50%'],body:[
+    [{text:[pBold('Local e Data: ')],fontSize:10},{text:[pBold('Local e Data: ')],fontSize:10}],
+    [{text:l1,fontSize:10,margin:[0,30,0,0]},{text:l2,fontSize:10,margin:[0,30,0,0]}],
+  ]},layout:tLayout(),margin:[0,0,0,0]};
+}
+function pSig1(l) {
+  return {table:{widths:['*'],body:[
+    [{text:[pBold('Local e Data: ')],fontSize:10}],
+    [{text:l,fontSize:10,margin:[0,30,0,0]}],
+  ]},layout:tLayout(),margin:[0,0,0,0]};
+}
+
+const OBS = 'Observações: 1. Na ausência de passagem que comprove a realização da viagem no período e roteiro indicado acima, apresentar comprovante de afastamento da Instituição, declaração da instituição visitada, certificado de participação em reunião científica, ou outro documento, em que conste o período e o local do evento/visita. 2. Anexar o comprovante da taxa de câmbio utilizada na conversão da despesa em moeda estrangeira.';
+
+function buildPDFModelo1(d) {
   return [
-    para(brun('MODELO 4 - RECIBO DE DIÁRIAS/MANUTENÇÃO PARA PESQUISADORES VISITANTES E TERCEIROS'), {center:true}),
-    blank(),
-    tblXml([W], [
-      row1(brun('Processo nº: ') + run(d.processo), W),
-      row1(brun('Outorgado: ') + run(d.outorgado), W),
-      row1(brun('Interveniente (se houver): ') + run(d.interveniente), W),
-    ].join('')),
-    blank(),
-    tblXml([W], [
-      row1(brun('Recibo: R$ ') + run(d.valor), W),
-      row1(run(`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExtenso}), referente à utilização de manutenção/diárias entre o período de ${d.periodoInicio} a ${d.periodoFim}, para o desenvolvimento de atividades de pesquisa, conforme roteiro de viagem indicado abaixo.`), W),
-      row1(run('Nome do Visitante ou Terceiro: ') + run(d.nome), W),
-    ].join('')),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(run('Nº documento de Identidade: ') + run(d.rg), run('Nº do CPF: ') + run(d.cpf)),
-    ].join('')),
-    tblXml([W], [
-      row1(run('Endereço (Logradouro e nº): ') + run(d.endereco), W),
-    ].join('')),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(run('Complemento: ') + run(d.complemento), run('Bairro: ') + run(d.bairro)),
-      row2(run('Cidade: ') + run(d.cidade), run('Estado: ') + run(d.estado)),
-    ].join('')),
-    tblXml([W], [
-      row1(run('Favorecido é residente fiscal em qual país? ') + run(d.residenteFiscal||'Brasil'), W),
-    ].join('')),
-    blank(),
-    para(brun('ROTEIRO DE VIAGEM PARA COMPROVAÇÃO DE DIÁRIAS:')),
-    tripTableXml(d.trips||[]),
-    blank(),
-    diariaFieldsXml(d),
-    blank(),
-    para(brun('DADOS PARA REEMBOLSO:')),
-    bankRows(d),
-    blank(),
-    para(run(OBS_TEXT)),
-    blank(),
-    sigRow2('Assinatura do Visitante/Terceiro', 'Assinatura do Outorgado'),
-    blank(),
-    para(run('FAPESP, outubro de 2025.')),
-  ].join('');
+    {text:'MODELO 1 - RECIBO DE REEMBOLSO',bold:true,alignment:'center',fontSize:11,margin:[0,0,0,4]},
+    {text:'Recibo de reembolso de recursos a pesquisadores visitantes e a terceiros.',alignment:'center',fontSize:10,margin:[0,0,0,10]},
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Processo nº: '),d.processo],fontSize:10}],
+      [{text:[pBold('Outorgado(a): '),d.outorgado],fontSize:10}],
+      [{text:[pBold('Interveniente (se houver): '),'FUNCAMP'],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Recibo: R$ '),d.valor],fontSize:10}],
+      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExtenso}), referente ao reembolso de ${d.reembolsoDe}, com a finalidade de ${d.finalidade}.`,fontSize:10}],
+      [{text:[pBold('Justificativa: '),pItalic(d.justificativa)],fontSize:10}],
+      [{text:[pBold('Nome do Visitante ou Terceiro: '),d.nome],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    ...pPersonBlock(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pBlank(),
+    {text:[pBold('DADOS PARA REEMBOLSO:')],fontSize:10,margin:[0,0,0,2]},
+    ...pBankRows(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pBlank(),
+    pSig2('Assinatura do Visitante/Terceiro','Assinatura do Outorgado'),
+    pBlank(),
+    {text:'FAPESP, dezembro de 2026.',fontSize:10},
+  ];
 }
 
-function buildModelo5Xml(d) {
-  const YELLOW = 'FFFF00';
-  const cw = [Math.round(W*0.35),Math.round(W*0.25),Math.round(W*0.2),Math.round(W*0.2)];
-  const cwTotal = cw.reduce((a,b)=>a+b,0);
+function buildPDFModelo3(d) {
+  const diariaLinha = d.totalUSD
+    ? `Nº de diárias utilizadas / valor unitário: ${d.qtd} × US$ ${d.unitario}`
+    : `Nº de diárias utilizadas / valor unitário: ${d.qtd} × R$ ${d.unitario} = R$ ${d.valor}`;
+  const cambioLinha = d.cambioUSD ? `Câmbio utilizado: 1 US$ = R$ ${d.cambioUSD} (PTAX BCB, fechamento de ${d.dataCambio})` : '';
+  return [
+    {text:'MODELO 3 - RECIBO DE DIÁRIAS/MANUTENÇÃO PARA O OUTORGADO',bold:true,alignment:'center',fontSize:10,margin:[0,0,0,4]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Processo nº: '),d.processo],fontSize:10}],
+      [{text:[pBold('Outorgado: '),d.outorgado],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pRow2(`Nº documento de Identidade: ${d.rg}`,`Nº do CPF: ${d.cpf}`),
+    pRow1(`Endereço (Logradouro e nº): ${d.endereco}`),
+    pRow2(`Complemento: ${d.complemento}`,`Bairro: ${d.bairro}`),
+    pRow2(`Cidade: ${d.cidade}`,`Estado: ${d.estado}`),
+    pRow1(`Favorecido é residente fiscal em qual país? ${d.residenteFiscal||'Brasil'}`),
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Recibo: R$ '),d.valor],fontSize:10}],
+      [{text:`Recebi a importância de R$ ${d.valor} (${d.valorExtenso}), referente à utilização de diárias entre o período de ${d.periodoInicio} a ${d.periodoFim}, para o desenvolvimento de atividades de pesquisa, conforme roteiro de viagem indicado abaixo.`,fontSize:10}],
+      [{text:[pBold('Justificativa: '),pItalic(d.justificativa)],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {text:[pBold('ROTEIRO DE VIAGEM PARA COMPROVAÇÃO DE DIÁRIAS:')],fontSize:10,margin:[0,0,0,2]},
+    {...pTripTable(d.trips||[]),margin:[0,0,0,2]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:diariaLinha,fontSize:10}],
+      [{text:'Período de manutenção utilizado / valor por mês: ',fontSize:10}],
+      ...(cambioLinha?[[{text:cambioLinha,fontSize:10}]]:[]),
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {text:[pBold('DADOS PARA REEMBOLSO:')],fontSize:10,margin:[0,0,0,2]},
+    ...pBankRows(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pBlank(),
+    {text:OBS,fontSize:9.5,margin:[0,0,0,8]},
+    pSig1('Assinatura do Outorgado'),
+    pBlank(),
+    {text:'FAPESP, dezembro de 2026.',fontSize:10},
+  ];
+}
 
-  function tripSection(num, traj, datas, qtd) {
+function buildPDFModelo4(d) {
+  const diariaLinha = d.totalUSD
+    ? `Nº de diárias utilizadas / valor unitário: ${d.qtd} × US$ ${d.unitario}`
+    : `Nº de diárias utilizadas / valor unitário: ${d.qtd} × R$ ${d.unitario} = R$ ${d.valor}`;
+  const cambioLinha = d.cambioUSD ? `Câmbio utilizado: 1 US$ = R$ ${d.cambioUSD} (PTAX BCB, fechamento de ${d.dataCambio})` : '';
+  return [
+    {text:'MODELO 4 - RECIBO DE DIÁRIAS/MANUTENÇÃO PARA PESQUISADORES VISITANTES E TERCEIROS',bold:true,alignment:'center',fontSize:10,margin:[0,0,0,4]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Processo nº: '),d.processo],fontSize:10}],
+      [{text:[pBold('Outorgado: '),d.outorgado],fontSize:10}],
+      [{text:[pBold('Interveniente (se houver): '),'FUNCAMP'],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Recibo: R$ '),d.valor],fontSize:10}],
+      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExtenso}), referente à utilização de diárias entre o período de ${d.periodoInicio} a ${d.periodoFim}, para o desenvolvimento de atividades de pesquisa, conforme roteiro de viagem indicado abaixo.`,fontSize:10}],
+      [{text:[pBold('Justificativa: '),pItalic(d.justificativa)],fontSize:10}],
+      [{text:[pBold('Nome do Visitante ou Terceiro: '),d.nome],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    ...pPersonBlock(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pRow1(`Favorecido é residente fiscal em qual país? ${d.residenteFiscal||'Brasil'}`),
+    pBlank(),
+    {text:[pBold('ROTEIRO DE VIAGEM PARA COMPROVAÇÃO DE DIÁRIAS:')],fontSize:10,margin:[0,0,0,2]},
+    {...pTripTable(d.trips||[]),margin:[0,0,0,2]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:diariaLinha,fontSize:10}],
+      [{text:'Período de manutenção utilizado / valor por mês: ',fontSize:10}],
+      ...(cambioLinha?[[{text:cambioLinha,fontSize:10}]]:[]),
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {text:[pBold('DADOS PARA REEMBOLSO:')],fontSize:10,margin:[0,0,0,2]},
+    ...pBankRows(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pBlank(),
+    {text:OBS,fontSize:9.5,margin:[0,0,0,8]},
+    pSig2('Assinatura do Visitante/Terceiro','Assinatura do Outorgado'),
+    pBlank(),
+    {text:'FAPESP, dezembro de 2026.',fontSize:10},
+  ];
+}
+
+function buildPDFModelo5(d) {
+  const YELLOW = '#FFFF00';
+  const cw = ['35%','25%','20%','20%'];
+  function tripSec(num, traj, datas, qtd) {
     return [
-      row(cell(para(brun(`Viagem ${num} - Trajeto realizado: `) + run(traj||'')), {w:cwTotal, span:4, fill:YELLOW})),
-      row(
-        cell(para(run(`Quantidade de viagens: `) + run(qtd||'')), {w:cw[0]+cw[1], span:2, fill:YELLOW}) +
-        cell(para(run(`Datas: `) + run(datas||'')), {w:cw[2]+cw[3], span:2, fill:YELLOW})
-      ),
-      row(pCell(brun('Meio de Transporte'),{w:cw[0]}) + pCell(brun('Valor da Tarifa (R$)'),{w:cw[1]}) + pCell(brun('Quantidade'),{w:cw[2]}) + pCell(brun('Total (R$)'),{w:cw[3]})),
-      row(pCell(run(''),{w:cw[0],fill:YELLOW}) + pCell(run(''),{w:cw[1],fill:YELLOW}) + pCell(run(''),{w:cw[2],fill:YELLOW}) + pCell(run(''),{w:cw[3],fill:YELLOW}), {height:400}),
-      row(pCell(run(''),{w:cw[0],fill:YELLOW}) + pCell(run(''),{w:cw[1],fill:YELLOW}) + pCell(run(''),{w:cw[2],fill:YELLOW}) + pCell(run(''),{w:cw[3],fill:YELLOW}), {height:400}),
-      row(pCell(run(''),{w:cw[0],fill:YELLOW}) + pCell(run(''),{w:cw[1],fill:YELLOW}) + pCell(run(''),{w:cw[2],fill:YELLOW}) + pCell(run(''),{w:cw[3],fill:YELLOW}), {height:400}),
-    ].join('');
+      {table:{widths:['*'],body:[[{text:[pBold(`Viagem ${num} - Trajeto realizado: `),traj||''],fontSize:10,fillColor:YELLOW}]]},layout:tLayout(),margin:[0,0,0,0]},
+      {table:{widths:['50%','50%'],body:[[{text:`Quantidade de viagens: ${qtd||''}`,fontSize:10,fillColor:YELLOW},{text:`Datas: ${datas||''}`,fontSize:10,fillColor:YELLOW}]]},layout:tLayout(),margin:[0,0,0,0]},
+      {table:{widths:cw,body:[
+        [{text:'Meio de Transporte',bold:true,fontSize:10},{text:'Valor da Tarifa (R$)',bold:true,fontSize:10},{text:'Quantidade',bold:true,fontSize:10},{text:'Total (R$)',bold:true,fontSize:10}],
+        [{text:'',fontSize:10,fillColor:YELLOW,margin:[0,8,0,8]},{text:'',fontSize:10,fillColor:YELLOW},{text:'',fontSize:10,fillColor:YELLOW},{text:'',fontSize:10,fillColor:YELLOW}],
+        [{text:'',fontSize:10,fillColor:YELLOW,margin:[0,8,0,8]},{text:'',fontSize:10,fillColor:YELLOW},{text:'',fontSize:10,fillColor:YELLOW},{text:'',fontSize:10,fillColor:YELLOW}],
+        [{text:'',fontSize:10,fillColor:YELLOW,margin:[0,8,0,8]},{text:'',fontSize:10,fillColor:YELLOW},{text:'',fontSize:10,fillColor:YELLOW},{text:'',fontSize:10,fillColor:YELLOW}],
+      ]},layout:tLayout(),margin:[0,0,0,2]},
+    ];
   }
-
   return [
-    para(brun('MODELO 5 - RECIBO DE TRANSPORTE URBANO'), {center:true}),
-    para(run('(Metrô, Trem, Ônibus)'), {center:true}),
-    blank(),
-    tblXml([W], [
-      row1(brun('Processo nº: ') + run(d.processo), W),
-      row1(brun('Outorgado(a): ') + run(d.outorgado), W),
-      row1(brun('Interveniente (se houver): ') + run(d.interveniente), W),
-    ].join('')),
-    blank(),
-    tblXml([W], [
-      row1(brun('Recibo: R$ ') + run(d.valor), W),
-      row1(run(`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExtenso}), referente a despesas com utilização de transporte urbano, conforme roteiro indicado abaixo.`), W),
-    ].join('')),
-    blank(),
-    para(brun('DADOS DO PASSAGEIRO:')),
-    tblXml([W], [
-      row1(run('Nome: ') + run(d.nome), W),
-    ].join('')),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(run('Nº documento de Identidade: ') + run(d.rg), run('Nº do CPF: ') + run(d.cpf)),
-    ].join('')),
-    tblXml([W], [
-      row1(run('Endereço (Logradouro e nº): ') + run(d.endereco), W),
-    ].join('')),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(run('Complemento: ') + run(d.complemento), run('Bairro: ') + run(d.bairro)),
-      row2(run('Cidade: ') + run(d.cidade), run('Estado: ') + run(d.estado)),
-    ].join('')),
-    blank(),
-    para(brun('ROTEIRO DE UTILIZAÇÃO DE TRANSPORTE URBANO:')),
-    tblXml(cw, tripSection(1, d.viagem1_trajeto, d.viagem1_datas, d.viagem1_qtd) +
-                tripSection(2, d.viagem2_trajeto, d.viagem2_datas, d.viagem2_qtd)),
-    blank(),
-    para(brun('DADOS PARA REEMBOLSO:')),
-    bankRows(d),
-    blank(),
-    tblXml([W/2,W/2].map(Math.round), [
-      row2(brun('Local e Data: '), run('')),
-      row(pCell(run('Assinatura do Passageiro'),{w:W/2}) + pCell(run('Assinatura do Outorgado ou Interveniente'),{w:W/2}), {height:1200}),
-    ].join('')),
-    blank(),
-    para(run('FAPESP, outubro de 2025.')),
-  ].join('');
-}
-
-// =====================================================
-// DOCX BUILDER (JSZip)
-// =====================================================
-
-const RELS_ROOT = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
-  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
-</Relationships>`;
-
-const RELS_WORD = `<?xml version="1.0" encoding="UTF-8"?>
-<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/settings" Target="settings.xml"/>
-</Relationships>`;
-
-const CONTENT_TYPES = `<?xml version="1.0" encoding="UTF-8"?>
-<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
-  <Default ContentType="application/vnd.openxmlformats-package.relationships+xml" Extension="rels"/>
-  <Default ContentType="application/xml" Extension="xml"/>
-  <Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml" PartName="/word/document.xml"/>
-  <Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml" PartName="/word/styles.xml"/>
-  <Override ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml" PartName="/word/settings.xml"/>
-  <Override ContentType="application/vnd.openxmlformats-package.core-properties+xml" PartName="/docProps/core.xml"/>
-  <Override ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml" PartName="/docProps/app.xml"/>
-</Types>`;
-
-const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:docDefaults>
-    <w:rPrDefault><w:rPr>
-      <w:rFonts w:ascii="Arial" w:hAnsi="Arial"/>
-      <w:sz w:val="22"/><w:szCs w:val="22"/>
-    </w:rPr></w:rPrDefault>
-    <w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault>
-  </w:docDefaults>
-</w:styles>`;
-
-const SETTINGS = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:settings xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
-  <w:compat><w:compatSetting w:val="15" w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word"/></w:compat>
-</w:settings>`;
-
-function coreXml(title) {
-  const now = new Date().toISOString().slice(0,19) + 'Z';
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties"
-  xmlns:dc="http://purl.org/dc/elements/1.1/">
-  <dc:title>${esc(title)}</dc:title>
-  <cp:lastModifiedBy>FAPESP Form Generator</cp:lastModifiedBy>
-  <cp:modified>${now}</cp:modified>
-</cp:coreProperties>`;
-}
-
-const APP_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties">
-  <Application>FAPESP Form Generator</Application>
-</Properties>`;
-
-const DOC_NS = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"`;
-
-function wrapDocument(bodyXml) {
-  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document ${DOC_NS}>
-<w:body>
-${bodyXml}
-<w:sectPr>
-  <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
-  <w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="709" w:footer="709" w:gutter="0"/>
-</w:sectPr>
-</w:body>
-</w:document>`;
-}
-
-async function buildDocx(bodyXml, title) {
-  const zip = new JSZip();
-  zip.file('[Content_Types].xml', CONTENT_TYPES);
-  zip.file('_rels/.rels', RELS_ROOT);
-  zip.file('word/document.xml', wrapDocument(bodyXml));
-  zip.file('word/styles.xml', STYLES);
-  zip.file('word/settings.xml', SETTINGS);
-  zip.file('word/_rels/document.xml.rels', RELS_WORD);
-  zip.file('docProps/core.xml', coreXml(title));
-  zip.file('docProps/app.xml', APP_XML);
-  return await zip.generateAsync({ type: 'blob', mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+    {text:'MODELO 5 - RECIBO DE TRANSPORTE URBANO',bold:true,alignment:'center',fontSize:11,margin:[0,0,0,2]},
+    {text:'(Metrô, Trem, Ônibus)',alignment:'center',fontSize:10,margin:[0,0,0,10]},
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Processo nº: '),d.processo],fontSize:10}],
+      [{text:[pBold('Outorgado(a): '),d.outorgado],fontSize:10}],
+      [{text:[pBold('Interveniente (se houver): '),'FUNCAMP'],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {table:{widths:['*'],body:[
+      [{text:[pBold('Recibo: R$ '),d.valor],fontSize:10}],
+      [{text:`Recebi do Outorgado ou Interveniente acima identificado(a) a importância de R$ ${d.valor} (${d.valorExtenso}), referente a despesas com utilização de transporte urbano, conforme roteiro indicado abaixo.`,fontSize:10}],
+      [{text:[pBold('Justificativa: '),pItalic(d.justificativa)],fontSize:10}],
+    ]},layout:tLayout(),margin:[0,0,0,2]},
+    pBlank(),
+    {text:[pBold('DADOS DO PASSAGEIRO:')],fontSize:10,margin:[0,0,0,2]},
+    pRow1(`Nome: ${d.nome}`),
+    ...pPersonBlock(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pBlank(),
+    {text:[pBold('ROTEIRO DE UTILIZAÇÃO DE TRANSPORTE URBANO:')],fontSize:10,margin:[0,0,0,4]},
+    ...tripSec(1,d.viagem1_trajeto,d.viagem1_datas,d.viagem1_qtd),
+    ...tripSec(2,d.viagem2_trajeto,d.viagem2_datas,d.viagem2_qtd),
+    pBlank(),
+    {text:[pBold('DADOS PARA REEMBOLSO:')],fontSize:10,margin:[0,0,0,2]},
+    ...pBankRows(d).map(r=>({...r,margin:[0,0,0,2]})),
+    pBlank(),
+    pSig2('Assinatura do Passageiro','Assinatura do Outorgado ou Interveniente'),
+    pBlank(),
+    {text:'FAPESP, dezembro de 2026.',fontSize:10},
+  ];
 }
 
 // =====================================================
@@ -1482,109 +1634,125 @@ async function generateDocument() {
       conta: getVal('sol_conta'),
     };
 
-    let bodyXml, filename, title;
+    let pdfContent, filename;
+
+    // Helper: first two given names
+    function nomeArq(nomeCompleto) {
+      const pts = nomeCompleto.trim().split(/\s+/);
+      return pts.slice(0,2).join(' ');
+    }
+    function dataArq(dateStr) {
+      if (!dateStr) return '';
+      const [y,m,dd] = dateStr.split('-');
+      return `${y}-${m}-${dd}`;
+    }
+    function siglaConvenio() {
+      const conv = CONVENIOS[getVal('sel_convenio')];
+      return conv?.sigla || getVal('sel_convenio')?.split(/[\s\/]/)[0]?.toUpperCase() || '';
+    }
 
     if (selectedModelo === 'modelo1') {
       d.valor = getVal('m1_valor');
       d.valorExtenso = getVal('m1_valorExtenso');
       d.reembolsoDe = getVal('m1_reembolsoDe');
       d.finalidade = getVal('m1_finalidade');
-      if (!d.valor || !d.valorExtenso || !d.reembolsoDe || !d.finalidade) {
+      d.justificativa = getVal('m1_justificativa');
+      if (!d.valor || !d.valorExtenso || !d.reembolsoDe || !d.finalidade || !d.justificativa) {
         showStatus('Preencha todos os campos obrigatórios do Modelo 1.', 'error');
         return;
       }
-      bodyXml = buildModelo1Xml(d);
-      title = 'Modelo 1 - Recibo de Reembolso';
-      filename = `Modelo1_Reembolso_${d.nome.split(' ')[0]}_${d.processo.replace(/\//g,'-')}.docx`;
+      pdfContent = buildPDFModelo1(d);
+      const dataM1 = dataArq(new Date().toISOString().slice(0,10));
+      const valorM1 = d.valor.replace(/\./g,'');
+      filename = `Recibo de Despesa ${nomeArq(d.nome)} ${dataM1} R$ ${valorM1} Modelo 1 ${siglaConvenio()}.pdf`;
 
     } else if (selectedModelo === 'modelo3') {
-      d.valor = getVal('m3_valor');
-      d.valorExtenso = getVal('m3_valorExtenso');
+      d.valor = getVal('m3_total');
+      d.valorExtenso = document.getElementById('m3_total_ext')?.textContent || '';
       d.periodoInicio = fmtDate(getVal('m3_periodoInicio'));
       d.periodoFim = fmtDate(getVal('m3_periodoFim'));
-      d.diarias = getVal('m3_diarias');
-      d.manutencao = getVal('m3_manutencao');
-      d.cambio = getVal('m3_cambio');
-      d.rg = getVal('m3_rg');
+      d.qtd = getVal('m3_qtd');
+      d.unitario = getVal('m3_unitario');
+      d.totalUSD = tipoViagemModelo['m3'] === 'int';
+      d.cambioUSD = d.totalUSD ? getVal('m3_cambio_usd') : '';
+      d.dataCambio = d.totalUSD ? (document.getElementById('m3_bcb_data_display')?.textContent?.split(' (')[0] || '') : '';
+      d.rg = getVal('m3_rg') || d.rg;
       d.residenteFiscal = getVal('m3_residenteFiscal') || 'Brasil';
+      d.justificativa = getVal('m3_justificativa');
       d.trips = [
         { saida_data: fmtDate(getVal('m3_t1_sd')), saida_hora: fmtTime(getVal('m3_t1_sh')), saida_local: getVal('m3_t1_sl'),
           chegada_data: fmtDate(getVal('m3_t1_cd')), chegada_hora: fmtTime(getVal('m3_t1_ch')), chegada_local: getVal('m3_t1_cl') },
         { saida_data: fmtDate(getVal('m3_t2_sd')), saida_hora: fmtTime(getVal('m3_t2_sh')), saida_local: getVal('m3_t2_sl'),
           chegada_data: fmtDate(getVal('m3_t2_cd')), chegada_hora: fmtTime(getVal('m3_t2_ch')), chegada_local: getVal('m3_t2_cl') },
       ];
-      if (!d.valor || !d.valorExtenso || !d.periodoInicio || !d.periodoFim) {
-        showStatus('Preencha os campos obrigatórios (valor e período).', 'error');
+      if (!d.qtd || !d.unitario || !d.periodoInicio || !d.periodoFim || !d.justificativa) {
+        showStatus('Preencha os campos obrigatórios (período, diárias e justificativa).', 'error');
         return;
       }
-      bodyXml = buildModelo3Xml(d);
-      title = 'Modelo 3 - Recibo de Diárias (Outorgado)';
-      filename = `Modelo3_Diarias_${d.outorgado.split(' ').pop()}_${d.processo.replace(/\//g,'-')}.docx`;
+      if (d.totalUSD && !d.cambioUSD) {
+        showStatus('Informe a cotação do dólar para diárias internacionais.', 'error');
+        return;
+      }
+      pdfContent = buildPDFModelo3(d);
+      const sigla = siglaConvenio();
+      const valorM3 = d.valor.replace(/\./g,'');
+      filename = `Recibo de Diárias ${nomeArq(d.outorgado)} ${dataArq(getVal('m3_periodoInicio'))} R$ ${valorM3} Modelo 3 ${sigla}.pdf`;
 
     } else if (selectedModelo === 'modelo4') {
-      d.valor = getVal('m4_valor');
-      d.valorExtenso = getVal('m4_valorExtenso');
+      d.valor = getVal('m4_total');
+      d.valorExtenso = document.getElementById('m4_total_ext')?.textContent || '';
       d.periodoInicio = fmtDate(getVal('m4_periodoInicio'));
       d.periodoFim = fmtDate(getVal('m4_periodoFim'));
-      d.diarias = getVal('m4_diarias');
-      d.manutencao = getVal('m4_manutencao');
-      d.cambio = getVal('m4_cambio');
+      d.qtd = getVal('m4_qtd');
+      d.unitario = getVal('m4_unitario');
+      d.totalUSD = tipoViagemModelo['m4'] === 'int';
+      d.cambioUSD = d.totalUSD ? getVal('m4_cambio_usd') : '';
+      d.dataCambio = d.totalUSD ? (document.getElementById('m4_bcb_data_display')?.textContent?.split(' (')[0] || '') : '';
       d.residenteFiscal = getVal('m4_residenteFiscal') || 'Brasil';
+      d.justificativa = getVal('m4_justificativa');
       d.trips = [
         { saida_data: fmtDate(getVal('m4_t1_sd')), saida_hora: fmtTime(getVal('m4_t1_sh')), saida_local: getVal('m4_t1_sl'),
           chegada_data: fmtDate(getVal('m4_t1_cd')), chegada_hora: fmtTime(getVal('m4_t1_ch')), chegada_local: getVal('m4_t1_cl') },
         { saida_data: fmtDate(getVal('m4_t2_sd')), saida_hora: fmtTime(getVal('m4_t2_sh')), saida_local: getVal('m4_t2_sl'),
           chegada_data: fmtDate(getVal('m4_t2_cd')), chegada_hora: fmtTime(getVal('m4_t2_ch')), chegada_local: getVal('m4_t2_cl') },
       ];
-      if (!d.valor || !d.valorExtenso || !d.periodoInicio || !d.periodoFim) {
-        showStatus('Preencha os campos obrigatórios (valor e período).', 'error');
+      if (!d.qtd || !d.unitario || !d.periodoInicio || !d.periodoFim || !d.justificativa) {
+        showStatus('Preencha os campos obrigatórios (período, diárias e justificativa).', 'error');
         return;
       }
-      bodyXml = buildModelo4Xml(d);
-      title = 'Modelo 4 - Recibo de Diárias (Terceiros)';
-      filename = `Modelo4_Diarias_${d.nome.split(' ')[0]}_${d.processo.replace(/\//g,'-')}.docx`;
+      if (d.totalUSD && !d.cambioUSD) {
+        showStatus('Informe a cotação do dólar para diárias internacionais.', 'error');
+        return;
+      }
+      pdfContent = buildPDFModelo4(d);
+      const sigla4 = siglaConvenio();
+      const valorM4 = d.valor.replace(/\./g,'');
+      filename = `Recibo de Diárias ${nomeArq(d.nome)} ${dataArq(getVal('m4_periodoInicio'))} R$ ${valorM4} Modelo 4 ${sigla4}.pdf`;
 
     } else if (selectedModelo === 'modelo5') {
       d.valor = getVal('m5_valor');
       d.valorExtenso = getVal('m5_valorExtenso');
+      d.justificativa = getVal('m5_justificativa');
       d.viagem1_trajeto = getVal('m5_v1_traj');
       d.viagem1_datas = getVal('m5_v1_datas');
       d.viagem1_qtd = getVal('m5_v1_qtd');
       d.viagem2_trajeto = getVal('m5_v2_traj');
       d.viagem2_datas = getVal('m5_v2_datas');
       d.viagem2_qtd = getVal('m5_v2_qtd');
-      if (!d.valor || !d.valorExtenso) {
-        showStatus('Preencha o valor e o valor por extenso.', 'error');
+      if (!d.valor || !d.valorExtenso || !d.justificativa) {
+        showStatus('Preencha o valor, valor por extenso e justificativa.', 'error');
         return;
       }
-      bodyXml = buildModelo5Xml(d);
-      title = 'Modelo 5 - Recibo de Transporte Urbano';
-      filename = `Modelo5_Transporte_${d.nome.split(' ')[0]}_${d.processo.replace(/\//g,'-')}.docx`;
+      pdfContent = buildPDFModelo5(d);
+      const dataM5 = dataArq(new Date().toISOString().slice(0,10));
+      const valorM5 = d.valor.replace(/\./g,'');
+      filename = `Recibo de Transporte ${nomeArq(d.nome)} ${dataM5} R$ ${valorM5} Modelo 5 ${siglaConvenio()}.pdf`;
     }
 
-    const blob = await buildDocx(bodyXml, title);
-    
-    // Try downloads capability first (published artifact), fallback to native browser download
-    let downloaded = false;
-    try {
-      const dl = await claude.use('downloads');
-      if (dl) {
-        await dl.save({ filename, data: blob });
-        downloaded = true;
-      }
-    } catch(e) { /* not available or declined */ }
-    
-    if (!downloaded) {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    }
-    showStatus('✔ Documento gerado com sucesso! O download foi iniciado.', 'success');
+    // Generate PDF via pdfmake
+    const docDef = { content: pdfContent, pageMargins: MARGINS_PDF, defaultStyle: { font: 'Roboto', fontSize: 10 } };
+    pdfMake.createPdf(docDef).download(filename);
+    showStatus('✔ PDF gerado com sucesso! O download foi iniciado.', 'success');
 
   } catch(err) {
     console.error(err);
