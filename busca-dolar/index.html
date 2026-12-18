@@ -22,14 +22,13 @@
   #cartao { display: none; margin-top: 14px; padding: 16px; border: 1px solid var(--borda); border-radius: 6px; background: var(--fundo); }
   #cartao .valor { font-size: 1.8rem; font-weight: 700; color: var(--cor); }
   #cartao .det { font-size: .9rem; color: #444; margin-top: 4px; }
-  #cartao .aviso { font-size: .88rem; color: #8a5a00; margin-top: 8px; }
   .fonte { font-size: .8rem; color: #666; margin-top: 18px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Cotação PTAX – Dólar dos EUA (USD)</h1>
-  <p class="sub">Cotação de venda do boletim de fechamento do Banco Central do Brasil.</p>
+  <p class="sub">Cotação de venda do dia útil anterior à data informada (boletim de fechamento do Banco Central do Brasil).</p>
 
   <form id="form">
     <label>Data
@@ -43,11 +42,10 @@
   <div id="cartao">
     <div class="valor" id="valor"></div>
     <div class="det" id="det"></div>
-    <div class="aviso" id="aviso"></div>
   </div>
 
-  <p class="fonte">Fonte: API de dados abertos do Banco Central (Olinda). Em datas sem boletim
-    (fins de semana e feriados), é usada a cotação do último dia útil anterior.</p>
+  <p class="fonte">Fonte: API de dados abertos do Banco Central (Olinda). É sempre usada a PTAX de venda
+    do último dia útil anterior à data informada (fins de semana e feriados são pulados).</p>
 </main>
 
 <script>
@@ -85,14 +83,14 @@
     s.className = tipo;
   }
 
-  // Busca a cotação da data ou, se não houver boletim, a do último dia útil anterior.
+  // Busca a PTAX do último dia útil ANTERIOR à data informada (nunca a do próprio dia).
   // Retorna { data: "AAAA-MM-DD", compra: Number, venda: Number } ou null.
   async function cotacaoVenda(dataISO) {
-    const resp = await fetch(urlOlinda(recuarDias(dataISO, DIAS_RECUO), dataISO));
+    const resp = await fetch(urlOlinda(recuarDias(dataISO, DIAS_RECUO), recuarDias(dataISO, 1)));
     if (!resp.ok) throw new Error("HTTP " + resp.status);
     const lista = ((await resp.json()).value || [])
       .map(v => ({ data: v.dataHoraCotacao.slice(0, 10), compra: v.cotacaoCompra, venda: v.cotacaoVenda }))
-      .filter(v => v.data <= dataISO);
+      .filter(v => v.data < dataISO);
     return lista.length ? lista[lista.length - 1] : null;
   }
 
@@ -108,18 +106,12 @@
     status("Consultando o Banco Central…");
     try {
       const c = await cotacaoVenda(data);
-      if (!c) return status(`Nenhuma cotação encontrada até ${isoParaBr(data)} nos ${DIAS_RECUO} dias anteriores.`, "erro");
+      if (!c) return status(`Nenhuma cotação encontrada nos ${DIAS_RECUO} dias anteriores a ${isoParaBr(data)}.`, "erro");
 
       el("valor").textContent = `R$ ${fmt(c.venda)}`;
-      el("det").textContent = `Venda PTAX de ${isoParaBr(c.data)} · compra R$ ${fmt(c.compra)}`;
-      if (c.data === data) {
-        el("aviso").textContent = "";
-      } else {
-        const motivo = data === hojeISO()
-          ? "o boletim de hoje ainda não foi publicado (sai no início da tarde)"
-          : `${isoParaBr(data)} (${diaSemana(data)}) não teve boletim — fim de semana ou feriado`;
-        el("aviso").textContent = `Atenção: ${motivo}. Foi usada a cotação do último dia útil anterior, ${isoParaBr(c.data)}.`;
-      }
+      el("det").textContent =
+        `Venda PTAX de ${isoParaBr(c.data)} (${diaSemana(c.data)}), dia útil anterior a ` +
+        `${isoParaBr(data)} (${diaSemana(data)}) · compra R$ ${fmt(c.compra)}`;
       el("cartao").style.display = "block";
       status("");
     } catch (e) {
